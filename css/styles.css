@@ -1347,3 +1347,279 @@ select {
   border-color: var(--red);
   color: #fca5a5;
 }
+
+/* ==================== v10.4: COMPACT HERO CARD & CHAT BUBBLE TRAIL ==================== */
+.hero-card {
+  background: linear-gradient(180deg, #171b24, #12151c);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 14px 14px 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hero-card .btn-quick-workout {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 0.92rem;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  border: 1.5px solid rgba(96, 165, 250, 0.55);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.3);
+}
+
+.hero-card .module-tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+  background: #0d1016;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.hero-card .module-pill {
+  padding: 7px 6px;
+  font-size: 0.76rem;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.hero-card .module-pill.active {
+  background: var(--surface-2);
+  color: #fff;
+  border-color: var(--yellow);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
+}
+
+.hero-card .level-subtitle {
+  color: #e5e7eb;
+  font-size: 0.84rem;
+  margin-top: 2px;
+}
+
+/* Alternating Chat Speech Bubble Trail */
+.trail-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 4px 2px 24px;
+}
+
+.trail-container.has-bubbles::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  border-left: 3px dotted rgba(148, 163, 184, 0.32);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lesson-bubble-card {
+  position: relative;
+  z-index: 1;
+  width: 79%;
+  max-width: 300px;
+  min-width: 224px;
+  background: #141820;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  padding: 15px 16px 16px;
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.lesson-bubble-card:active {
+  transform: scale(0.985);
+}
+
+.lesson-bubble-card.bubble-left {
+  align-self: flex-start;
+  border-bottom-left-radius: 8px;
+}
+
+.lesson-bubble-card.bubble-right {
+  align-self: flex-end;
+  border-bottom-right-radius: 8px;
+}
+
+/* Speech bubble tail matching the card border and background */
+.lesson-bubble-card::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  width: 17px;
+  height: 17px;
+  background: inherit;
+  border-right: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  z-index: 1;
+}
+
+.lesson-bubble-card.bubble-left::after {
+  left: 24px;
+  transform: skewX(-22deg) rotate(45deg);
+}
+
+.lesson-bubble-card.bubble-right::after {
+  right: 24px;
+  transform: skewX(22deg) rotate(45deg);
+}
+
+/* Completed Bubble (Green Glow) */
+.lesson-bubble-card.completed {
+  background: #121c17;
+  border-color: var(--green);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.22), 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+
+.lesson-bubble-card.completed::after {
+  border-right-color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+/* Current / Active Next Bubble (Gold Glow) */
+.lesson-bubble-card.current {
+  background: #1b1912;
+  border-color: var(--yellow);
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.28), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.lesson-bubble-card.current::after {
+  border-right-color: var(--yellow);
+  border-bottom-color: var(--yellow);
+}
+
+/* Locked Bubble (Subtle Dashed) */
+.lesson-bubble-card.locked {
+  background: #12151b;
+  border: 2px dashed #394150;
+  opacity: 0.72;
+  box-shadow: none;
+}
+
+.lesson-bubble-card.locked::after {
+  border-right: 2px dashed #394150;
+  border-bottom: 2px dashed #394150;
+}
+
+.bubble-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.bubble-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bubble-emoji {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.bubble-title {
+  font-size: 1.06rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.lesson-bubble-card.locked .bubble-title {
+  color: #9ca3af;
+}
+
+.bubble-stars {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: 1.15rem;
+}
+
+.bubble-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-bubble-start {
+  width: 100%;
+  background: var(--yellow);
+  color: #111317;
+  border: none;
+  border-radius: 99px;
+  padding: 10px 18px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--yellow-dark);
+}
+
+.btn-bubble-start:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--yellow-dark);
+}
+
+.btn-bubble-repeat {
+  flex: 1;
+  background: #1f242e;
+  color: var(--text);
+  border: 1px solid #384152;
+  border-radius: 99px;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.btn-bubble-practice {
+  flex: 1;
+  background: #1f242e;
+  color: var(--yellow);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 99px;
+  padding: 8px 12px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.btn-bubble-locked {
+  width: 100%;
+  background: #222731;
+  color: var(--muted);
+  border: 1px solid #323946;
+  border-radius: 99px;
+  padding: 9px 14px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: not-allowed;
+}
+
+.trail-container .checkpoint-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 6px;
+}

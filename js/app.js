@@ -40,7 +40,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=10.3`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=10.4`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -285,7 +285,8 @@
     const pct = Math.round((completedCount / window.TOTAL_SCENARIOS) * 100);
     document.getElementById('mastery-pct').textContent = pct + '%';
     document.getElementById('streak-count').textContent = state.streak;
-    document.getElementById('hero-streak').textContent = state.streak;
+    const heroStreakEl = document.getElementById('hero-streak');
+    if (heroStreakEl) heroStreakEl.textContent = state.streak;
 
     const goal = Number(state.dailyGoal) || 15;
     const mins = Math.min(state.todayMinutes, goal);
@@ -370,6 +371,7 @@
     document.getElementById('level-subtitle').textContent = window.LEVELS_META[currentLevel];
     const container = document.getElementById('trail-container');
     container.innerHTML = '';
+    container.classList.remove('has-bubbles');
 
     const offlineBar = document.getElementById('level-offline-bar');
     const levelUnlocked = isLevelUnlocked(currentLevel);
@@ -396,7 +398,7 @@
       dlCard.innerHTML = `
         <div style="font-size:2.6rem;margin-bottom:10px;">⬇️</div>
         <h3 style="margin-bottom:6px;">Nível ${currentLevel} pronto para baixar</h3>
-        <p class="muted" style="margin-bottom:16px;">Baixe apenas este nível (~25 KB) para estudar todas as 5 lições offline.</p>
+        <p class="muted" style="margin-bottom:16px;">Baixe apenas este nível (~25 KB) para estudar todas as lições offline.</p>
         <button class="btn-primary" id="btn-dl-current-level" style="width:100%;">⬇️ Baixar Nível ${currentLevel} Offline</button>
       `;
       dlCard.querySelector('#btn-dl-current-level').addEventListener('click', async (e) => {
@@ -413,45 +415,78 @@
     }
 
     offlineBar.innerHTML = `<span class="offline-pill-ok">✅ Nível ${currentLevel} salvo offline</span>`;
+    container.classList.add('has-bubbles');
 
     const items = loadedScenarios.filter((s) => s.level === currentLevel);
-    items.forEach((s) => {
+    let activeBubbleEl = null;
+    let completedInLevel = 0;
+
+    items.forEach((s, idx) => {
       const stars = state.completedLessons[s.id] || 0;
       const unlocked = isScenarioUnlocked(s.id);
+      const isCompleted = stars > 0;
+      const isCurrent = unlocked && !isCompleted;
+      if (isCompleted) completedInLevel++;
+
+      const sideClass = idx % 2 === 0 ? 'bubble-left' : 'bubble-right';
+      const stateClass = !unlocked ? 'locked' : isCompleted ? 'completed' : 'current';
+
       const card = document.createElement('div');
-      card.className = 'lesson-circle-card' + (stars > 0 ? ' completed' : '') + (!unlocked ? ' locked' : '');
+      card.className = `lesson-bubble-card ${sideClass} ${stateClass}`;
 
       let starsHtml = '';
       for (let i = 1; i <= 3; i++) {
         starsHtml += `<span class="${i <= stars ? '' : 'star-off'}">⭐</span>`;
       }
 
+      let actionsHtml = '';
+      if (!unlocked) {
+        actionsHtml = `<button class="btn-bubble-locked">🔒 Bloqueado</button>`;
+      } else if (isCompleted) {
+        actionsHtml = `
+          <button class="btn-bubble-repeat">Repetir</button>
+          <button class="btn-bubble-practice" title="Ir direto para a Prática Aleatória">⚡ Prática</button>
+        `;
+      } else {
+        actionsHtml = `
+          <button class="btn-bubble-start">Começar</button>
+          ${state.unlockAll ? '<button class="btn-bubble-practice" style="flex:0 0 auto;padding:10px 14px;" title="Ir direto para a Prática Aleatória">⚡</button>' : ''}
+        `;
+      }
+
       card.innerHTML = `
-        <span class="lesson-num">Cenário ${s.id} • ${s.phrases.length} frases</span>
-        <div class="lesson-emoji">${unlocked ? s.emoji : '🔒'}</div>
-        <h3 class="lesson-title">${s.title}</h3>
-        <div class="stars-row">${starsHtml}</div>
-        <div class="circle-actions">
-          ${
-            unlocked
-              ? `<button class="btn-start-circle">${stars > 0 ? 'Repetir' : 'Começar'}</button>
-                 ${stars > 0 || state.unlockAll ? '<button class="btn-quick-circle" title="Ir direto para a Prática Aleatória">⚡ Prática</button>' : ''}`
-              : `<button class="btn-locked-circle">🔒 Bloqueado</button>`
-          }
+        <div class="bubble-meta">
+          ${!unlocked ? '<span>🔒</span>' : ''}
+          <span>Cenário ${s.id} • ${s.phrases.length} frases</span>
         </div>
+        <div class="bubble-title-row">
+          ${unlocked ? `<span class="bubble-emoji">${s.emoji}</span>` : ''}
+          <h3 class="bubble-title">${s.title}</h3>
+        </div>
+        ${unlocked ? `<div class="bubble-stars">${starsHtml}</div>` : ''}
+        <div class="bubble-actions">${actionsHtml}</div>
       `;
 
       if (unlocked) {
-        card.querySelector('.btn-start-circle').addEventListener('click', () => startLesson(s, 1));
-        const quickBtn = card.querySelector('.btn-quick-circle');
+        const startBtn = card.querySelector('.btn-bubble-start, .btn-bubble-repeat');
+        if (startBtn) startBtn.addEventListener('click', () => startLesson(s, 1));
+        const quickBtn = card.querySelector('.btn-bubble-practice');
         if (quickBtn) quickBtn.addEventListener('click', () => startLesson(s, 5));
+        if (isCurrent && !activeBubbleEl) activeBubbleEl = card;
       } else {
-        card.querySelector('.btn-locked-circle').addEventListener('click', () => {
+        card.querySelector('.btn-bubble-locked').addEventListener('click', () => {
           showToast(`Conclua o Cenário ${s.id - 1} para desbloquear esta lição!`);
         });
       }
       container.appendChild(card);
     });
+
+    // Rola suavemente para a lição ativa caso o aluno já tenha avançado neste nível
+    if (activeBubbleEl && completedInLevel >= 2) {
+      setTimeout(() => {
+        activeBubbleEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
 
     // CARD DE CHECKPOINT AO FINAL DO NÍVEL
     const cpUnlocked = isCheckpointUnlocked(currentLevel);
