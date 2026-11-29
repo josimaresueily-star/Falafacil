@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v11.1';
+const CACHE_NAME = 'falafacil-v12.1';
 const ASSETS = [
   '/',
   '/index.html',
@@ -47,7 +47,43 @@ self.addEventListener('message', (e) => {
   }
 });
 
-// Network-First real: ignora o cache HTTP interno do Chrome/Android quando há internet
+self.addEventListener('push', (e) => {
+  let payload = {
+    title: 'FalaFácil — Hora de praticar!',
+    body: 'Reserve 5 minutos hoje para manter sua ofensiva e ganhar estrelas.'
+  };
+  try {
+    if (e.data) payload = { ...payload, ...e.data.json() };
+  } catch {
+    if (e.data) payload.body = e.data.text();
+  }
+
+  e.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/assets/icon-192.png',
+      badge: '/assets/icon-192.png',
+      vibrate: [140, 60, 140],
+      tag: 'falafacil-daily-reminder',
+      renotify: true,
+      data: { url: payload.url || '/' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const targetUrl = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
