@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v11.1';
+const CACHE_NAME = 'falafacil-v12.0';
 const ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   '/js/cloud.js',
   '/js/storage.js',
   '/js/sfx.js',
+  '/js/share-card.js',
+  '/js/notifications.js',
   '/js/speech.js',
   '/js/app.js',
   '/assets/icon-192.png',
@@ -45,6 +47,45 @@ self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+// Recebe notificações Web Push programadas mesmo com o app fechado
+self.addEventListener('push', (e) => {
+  let payload = {
+    title: 'FalaFácil — Hora de praticar!',
+    body: 'Reserve 5 minutos hoje para manter sua ofensiva e ganhar estrelas.'
+  };
+  try {
+    if (e.data) payload = { ...payload, ...e.data.json() };
+  } catch {
+    if (e.data) payload.body = e.data.text();
+  }
+
+  e.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/assets/icon-192.png',
+      badge: '/assets/icon-192.png',
+      vibrate: [140, 60, 140],
+      tag: 'falafacil-daily-reminder',
+      renotify: true,
+      data: { url: payload.url || '/' }
+    })
+  );
+});
+
+// Ao tocar na notificação, abre ou foca o FalaFácil
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const targetUrl = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
 });
 
 // Network-First real: ignora o cache HTTP interno do Chrome/Android quando há internet

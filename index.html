@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=11.1" />
+  <link rel="stylesheet" href="/css/styles.css?v=12.0" />
 </head>
 <body>
   <div id="app">
@@ -27,10 +27,11 @@
           <div class="goal-fill" id="goal-fill" style="width: 0%"></div>
         </div>
       </div>
-      <div class="streak-pill" title="Dias seguidos">
+      <button type="button" class="streak-pill" id="btn-streak-info" title="Dias seguidos e Escudo de Ofensiva">
         <span class="flame">🔥</span>
         <span id="streak-count">0</span>
-      </div>
+        <span class="shield-mini" id="shield-mini" title="Escudo de Ofensiva semanal">🛡️1</span>
+      </button>
     </header>
 
     <!-- Main Views -->
@@ -65,7 +66,11 @@
 
         <div class="hero-status hero-card">
           <div id="home-greeting" class="home-greeting hidden"></div>
-          <button class="btn-quick-workout" id="btn-quick-workout">⚡ Treino Rápido (3 min)</button>
+          <div class="hero-quick-row">
+            <button class="btn-quick-workout" id="btn-quick-workout">⚡ Treino Rápido (3 min)</button>
+            <button class="btn-ranking-mini" id="btn-open-ranking" title="Ver Ranking Semanal">🏆</button>
+          </div>
+          <button class="btn-due-reviews hidden" id="btn-due-reviews">🧠 1 revisão pronta hoje • 1 min</button>
 
           <!-- 3 Módulos: Iniciante / Intermediário / Avançado -->
           <div class="module-tabs" id="module-tabs">
@@ -238,10 +243,79 @@
           </div>
         </div>
 
-        <!-- Medalhas por Nível -->
+        <!-- Escudo de Ofensiva & Estrelas Bônus -->
+        <div class="card streak-shield-card">
+          <div class="shield-card-top">
+            <div>
+              <strong style="display:block;">🛡️ Escudo de Ofensiva & Bônus</strong>
+              <p class="muted" id="shield-status-text">1 escudo grátis por semana protege seus dias seguidos se você falhar 1 dia.</p>
+            </div>
+            <span class="shield-badge" id="shield-badge-pill">🛡️ 1 ativo</span>
+          </div>
+          <div class="streak-bonus-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;margin-bottom:5px;">
+              <strong id="streak-milestone-label">🔥 Próximo bônus: 3 dias (+1 ⭐)</strong>
+              <span class="muted" id="streak-bonus-total">+0 ⭐ ganhas</span>
+            </div>
+            <div class="goal-track">
+              <div class="goal-fill" id="streak-milestone-fill" style="width:0%;background:linear-gradient(90deg,#f59e0b,#facc15);"></div>
+            </div>
+            <p class="muted" style="margin-top:6px;font-size:0.74rem;">Marcos: 3d (+1⭐) • 7d (+2⭐) • 14d (+3⭐) • 21d (+3⭐) • 30d (+5⭐)</p>
+          </div>
+        </div>
+
+        <!-- Medalhas por Nível (toque em qualquer medalha ganha para compartilhar!) -->
         <div class="card">
-          <strong style="display:block;margin-bottom:10px;">🏆 Medalhas dos Checkpoints</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong>🏆 Medalhas dos Checkpoints</strong>
+            <span class="muted" style="font-size:0.74rem;">Toque para compartilhar 📲</span>
+          </div>
           <div id="medals-grid" class="medals-grid"></div>
+        </div>
+
+        <!-- Ranking Semanal (Opcional) -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="display:block;">🏅 Ranking Semanal (Opcional)</strong>
+              <p class="muted" id="ranking-week-label">Suas estrelas desta semana: ⭐ 0</p>
+            </div>
+            <select id="select-ranking-optin" style="width:auto;">
+              <option value="off" selected>🔒 Oculto</option>
+              <option value="on">🌍 Participar</option>
+            </select>
+          </div>
+          <button class="btn-secondary" id="btn-settings-open-ranking" style="width:100%;">🏆 Ver tabela da semana</button>
+          <p id="ranking-optin-msg" class="muted" style="margin-top:6px;text-align:center;"></p>
+        </div>
+
+        <!-- Notificações Diárias Programadas -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div>
+              <strong style="display:block;">🔔 Lembretes Diários</strong>
+              <p class="muted">Receba aviso nos horários escolhidos para manter sua ofensiva.</p>
+            </div>
+            <select id="select-notif-enabled" style="width:auto;">
+              <option value="off" selected>🔕 Desativado</option>
+              <option value="on">🔔 Ativado</option>
+            </select>
+          </div>
+          <div class="notif-times-row">
+            <label class="notif-time-field">
+              <span class="muted" style="font-size:0.75rem;">Horário 1 (principal)</span>
+              <input type="time" id="input-notif-time-1" class="writing-input notif-time-input" value="20:00" />
+            </label>
+            <label class="notif-time-field">
+              <span class="muted" style="font-size:0.75rem;">Horário 2 (opcional)</span>
+              <input type="time" id="input-notif-time-2" class="writing-input notif-time-input" value="" />
+            </label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <button class="btn-primary" id="btn-save-notif">💾 Salvar horários</button>
+            <button class="btn-secondary" id="btn-test-notif">🔔 Testar agora</button>
+          </div>
+          <p id="notif-msg" class="muted" style="margin-top:8px;text-align:center;"></p>
         </div>
 
         <div class="card settings-card">
@@ -380,7 +454,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v11.1</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v12.0</p>
       </section>
     </main>
 
@@ -420,13 +494,54 @@
     <div class="lesson-footer" id="lesson-footer"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=11.1"></script>
-  <script src="/js/supabase-config.js?v=11.1"></script>
-  <script src="/js/cloud.js?v=11.1"></script>
-  <script src="/js/storage.js?v=11.1"></script>
-  <script src="/js/sfx.js?v=11.1"></script>
-  <script src="/js/speech.js?v=11.1"></script>
-  <script src="/js/app.js?v=11.1"></script>
+  <!-- MODAL: CARTÃO COMPARTILHÁVEL DE CONQUISTA -->
+  <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="lesson-header">
+      <button class="btn-close-lesson" id="btn-close-share" title="Fechar">✕</button>
+      <strong style="flex:1;text-align:center;font-size:0.98rem;">📲 Cartão de Conquista</strong>
+      <span style="width:36px;"></span>
+    </div>
+    <div class="lesson-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+      <img id="share-card-preview" class="share-card-img" alt="Cartão de conquista FalaFácil" />
+      <p id="share-card-status" class="muted" style="text-align:center;"></p>
+    </div>
+    <div class="lesson-footer">
+      <div class="complete-actions">
+        <button class="btn-green" id="btn-share-native">📲 Compartilhar (WhatsApp / Instagram)</button>
+        <button class="btn-secondary" id="btn-share-download">⬇️ Baixar imagem PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RANKING SEMANAL -->
+  <div id="ranking-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="lesson-header">
+      <button class="btn-close-lesson" id="btn-close-ranking" title="Fechar">✕</button>
+      <strong style="flex:1;text-align:center;font-size:0.98rem;">🏆 Ranking Semanal</strong>
+      <button class="btn-voice-toggle" id="btn-refresh-ranking" title="Atualizar ranking">🔄</button>
+    </div>
+    <div class="lesson-body">
+      <div class="card" style="margin-bottom:14px;text-align:center;">
+        <div id="ranking-modal-week" class="muted" style="font-size:0.78rem;margin-bottom:4px;">Semana atual</div>
+        <div id="ranking-modal-mystats" style="font-size:1.05rem;font-weight:800;color:var(--yellow);">⭐ 0 estrelas esta semana • 🔥 0d</div>
+        <p id="ranking-modal-optin-hint" class="muted" style="margin-top:6px;font-size:0.78rem;"></p>
+      </div>
+      <div id="ranking-list" class="ranking-list"></div>
+    </div>
+    <div class="lesson-footer">
+      <button class="btn-primary" id="btn-ranking-toggle-modal" style="width:100%;">🌍 Participar do Ranking Semanal</button>
+    </div>
+  </div>
+
+  <script src="/js/levels-meta.js?v=12.0"></script>
+  <script src="/js/supabase-config.js?v=12.0"></script>
+  <script src="/js/cloud.js?v=12.0"></script>
+  <script src="/js/storage.js?v=12.0"></script>
+  <script src="/js/sfx.js?v=12.0"></script>
+  <script src="/js/share-card.js?v=12.0"></script>
+  <script src="/js/notifications.js?v=12.0"></script>
+  <script src="/js/speech.js?v=12.0"></script>
+  <script src="/js/app.js?v=12.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);

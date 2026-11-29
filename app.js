@@ -16,9 +16,62 @@
   let handsFreeTimer = null;
   let quickListenAnswer = null;
   let hideDialoguePt = false;
+  let authBubbleDismissed = false;
+  let homeAuthMode = 'signup';
 
   // Estado da Lição ou Checkpoint Ativo
   let lesson = null;
+
+  const PHASE_INFO = {
+    1: { emoji: '🔑', title: 'Palavras Aprendidas' },
+    2: { emoji: '📖', title: 'Frases Prontas' },
+    3: { emoji: '🧩', title: 'Montagem de Frases' },
+    4: { emoji: '💬', title: 'Mini-Diálogo' },
+    5: { emoji: '⚡', title: 'Exercício Final' }
+  };
+
+  function sfxCoin() {
+    if (window.AppSfx) window.AppSfx.playCoin();
+  }
+  function sfxShower() {
+    if (window.AppSfx) window.AppSfx.playCoinShower();
+  }
+  function sfxJackpot() {
+    if (window.AppSfx) window.AppSfx.playJackpot();
+  }
+  function sfxError() {
+    if (window.AppSfx) window.AppSfx.playError();
+  }
+
+  function notifyStreakBonusIfAny() {
+    if (state._lastStreakReward && state._lastStreakReward.stars > 0) {
+      const rw = state._lastStreakReward;
+      state._lastStreakReward = null;
+      setTimeout(() => {
+        showToast(`🔥 ${rw.days} dias seguidos! Você ganhou +${rw.stars} ⭐ bônus!`);
+      }, 650);
+    }
+  }
+
+  function getDueReviewScenarios() {
+    return loadedScenarios.filter(
+      (s) => (state.completedLessons[s.id] || 0) >= 5 && window.AppStorage.isScenarioDueForReview(state, s.id)
+    );
+  }
+
+  function renderDueReviewsBanner() {
+    const btn = document.getElementById('btn-due-reviews');
+    if (!btn) return;
+    const due = getDueReviewScenarios();
+    if (!due.length) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    btn.textContent = due.length === 1
+      ? `🧠 1 revisão pronta hoje: ${due[0].title} • 1 min`
+      : `🧠 ${due.length} revisões prontas hoje • 1 min`;
+  }
 
   function rebuildLoadedData() {
     loadedScenarios = [];
@@ -34,13 +87,13 @@
     });
   }
 
-  async function downloadLevel(levelNum, silent = false) {
-    if (window.AppStorage.isLevelDownloaded(levelNum)) {
+  async function downloadLevel(levelNum, silent = false, force = false) {
+    if (!force && window.AppStorage.isLevelDownloaded(levelNum)) {
       rebuildLoadedData();
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json`);
+      const resp = await fetch(`/data/level-${levelNum}.json?v=12.0`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -64,8 +117,18 @@
   async function init() {
     rebuildLoadedData();
 
+    // Verifica se o Escudo de Ofensiva salvou um dia perdido
+    const shieldRes = window.AppStorage.checkStreakShield(state);
+    if (shieldRes && shieldRes.saved) {
+      setTimeout(() => {
+        showToast(`🛡️ Seu Escudo de Ofensiva salvou sua sequência de 🔥 ${state.streak} dias!`);
+      }, 800);
+    }
+
     bindNavigation();
     bindModuleTabs();
+    bindHomeAuthBubble();
+    bindRankingModal();
     bindPractice();
     bindPhrasebook();
     bindSettings();
@@ -73,7 +136,18 @@
 
     // Baixa automaticamente apenas o Nível 1 na primeira vez
     if (!window.AppStorage.isLevelDownloaded(1)) {
-      await downloadLevel(1, true);
+      await downloadLevel(1, true, true);
+      window.AppStorage.setDataVersion();
+    } else if (navigator.onLine && window.AppStorage.needsDataRefresh()) {
+      // Atualiza silenciosamente os níveis já baixados quando há nova versão (sem perder o progresso)
+      let allOk = true;
+      for (let lvl = 1; lvl <= window.TOTAL_LEVELS; lvl++) {
+        if (window.AppStorage.isLevelDownloaded(lvl)) {
+          const ok = await downloadLevel(lvl, true, true);
+          if (!ok) allOk = false;
+        }
+      }
+      if (allOk) window.AppStorage.setDataVersion();
     }
 
     renderTopBar();
@@ -86,6 +160,31 @@
     renderErrorsList();
     renderPhrasebook();
     renderSettings();
+
+    // Checa lembrete diário local (quando app abre ou volta ao foco)
+    if (window.AppNotifications) {
+      window.AppNotifications.checkDueLocalReminder(state, (st) => window.AppStorage.save(st, true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          window.AppNotifications.checkDueLocalReminder(state, (st) => window.AppStorage.save(st, true));
+        }
+      });
+    }
+
+    // Sincroniza silenciosamente com o Supabase se já houver login ativo
+    if (window.AppCloud && window.AppCloud.isConfigured() && window.AppCloud.getUser() && navigator.onLine) {
+      window.AppCloud.syncNow(state)
+        .then((merged) => {
+          state = merged;
+          const resolvedName = window.AppCloud.getUserName(state);
+          if (resolvedName && !state.userName) state.userName = resolvedName;
+          window.AppStorage.save(state, true);
+          renderTopBar();
+          renderTrail();
+          renderSettings();
+        })
+        .catch(() => {});
+    }
   }
 
   function shuffle(arr) {
@@ -123,14 +222,14 @@
     if (!isLevelUnlocked(lvl)) return false;
     const range = window.LEVEL_RANGES[String(lvl)];
     if (range && scenarioId === range.firstId) return true;
-    return Boolean(state.completedLessons[scenarioId - 1]);
+    return (state.completedLessons[scenarioId - 1] || 0) >= 5;
   }
 
   function isCheckpointUnlocked(levelNum) {
     if (state.unlockAll) return true;
     const range = window.LEVEL_RANGES[String(levelNum)];
     if (!range) return false;
-    return Boolean(state.completedLessons[range.lastId]);
+    return (state.completedLessons[range.lastId] || 0) >= 5;
   }
 
   function getPronunciationHints(enText) {
@@ -270,11 +369,19 @@
 
   /* ==================== TOP BAR & NAV ==================== */
   function renderTopBar() {
-    const completedCount = Object.keys(state.completedLessons).length;
+    const completedCount = Object.values(state.completedLessons).filter((v) => v >= 5).length;
     const pct = Math.round((completedCount / window.TOTAL_SCENARIOS) * 100);
     document.getElementById('mastery-pct').textContent = pct + '%';
     document.getElementById('streak-count').textContent = state.streak;
-    document.getElementById('hero-streak').textContent = state.streak;
+    const heroStreakEl = document.getElementById('hero-streak');
+    if (heroStreakEl) heroStreakEl.textContent = state.streak;
+
+    const shieldMini = document.getElementById('shield-mini');
+    if (shieldMini) {
+      const shields = Number(state.streakShields) || 0;
+      shieldMini.textContent = `🛡️${shields}`;
+      shieldMini.classList.toggle('empty', shields <= 0);
+    }
 
     const goal = Number(state.dailyGoal) || 15;
     const mins = Math.min(state.todayMinutes, goal);
@@ -317,6 +424,26 @@
     if (qwBtn) {
       qwBtn.addEventListener('click', startQuickWorkout);
     }
+    const dueBtn = document.getElementById('btn-due-reviews');
+    if (dueBtn) {
+      dueBtn.addEventListener('click', () => {
+        const due = getDueReviewScenarios();
+        if (due.length) startSpacedReview(due[0]);
+      });
+    }
+    const rankBtn = document.getElementById('btn-open-ranking');
+    if (rankBtn) {
+      rankBtn.addEventListener('click', openRankingModal);
+    }
+    const streakInfoBtn = document.getElementById('btn-streak-info');
+    if (streakInfoBtn) {
+      streakInfoBtn.addEventListener('click', () => {
+        const shields = Number(state.streakShields) || 0;
+        const nextM = window.AppStorage.getNextStreakMilestone(state.streak);
+        const left = Math.max(1, nextM.days - (Number(state.streak) || 0));
+        showToast(`🔥 ${state.streak}d seguidos • 🛡️ ${shields} escudo • Faltam ${left}d para +${nextM.stars}⭐`);
+      });
+    }
     document.querySelectorAll('.module-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         const modId = pill.dataset.module;
@@ -330,6 +457,136 @@
         renderTrail();
       });
     });
+  }
+
+  function renderHomeAuthAndGreeting() {
+    const bubble = document.getElementById('home-auth-bubble');
+    const greeting = document.getElementById('home-greeting');
+    const isConfigured = window.AppCloud && window.AppCloud.isConfigured();
+    const user = isConfigured ? window.AppCloud.getUser() : null;
+
+    if (bubble) {
+      if (isConfigured && !user && !authBubbleDismissed) {
+        bubble.classList.remove('hidden');
+      } else {
+        bubble.classList.add('hidden');
+      }
+    }
+
+    if (greeting) {
+      const displayName = window.AppCloud ? window.AppCloud.getUserName(state) : (state.userName || '');
+      if (displayName) {
+        greeting.classList.remove('hidden');
+        greeting.innerHTML = `
+          <span>👋 Olá, ${displayName}!</span>
+          ${user ? '<span class="home-greeting-cloud">☁️ Salvo na nuvem</span>' : ''}
+        `;
+      } else if (user) {
+        greeting.classList.remove('hidden');
+        greeting.innerHTML = `
+          <span>👋 Olá!</span>
+          <span class="home-greeting-cloud">☁️ Salvo na nuvem</span>
+        `;
+      } else {
+        greeting.classList.add('hidden');
+      }
+    }
+  }
+
+  function bindHomeAuthBubble() {
+    const tabs = document.querySelectorAll('.home-auth-tab');
+    const nameInput = document.getElementById('home-auth-name');
+    const emailInput = document.getElementById('home-auth-email');
+    const passInput = document.getElementById('home-auth-password');
+    const submitBtn = document.getElementById('btn-home-auth-submit');
+    const skipBtn = document.getElementById('btn-home-auth-skip');
+    const msgEl = document.getElementById('home-auth-msg');
+
+    function updateModeUI() {
+      tabs.forEach((t) => t.classList.toggle('active', t.dataset.authMode === homeAuthMode));
+      if (nameInput) nameInput.classList.toggle('hidden', homeAuthMode !== 'signup');
+      if (passInput) {
+        passInput.placeholder = homeAuthMode === 'signup'
+          ? 'Crie uma senha (mín. 6 caracteres)...'
+          : 'Sua senha...';
+      }
+      if (submitBtn) {
+        submitBtn.textContent = homeAuthMode === 'signup'
+          ? 'Criar conta e salvar'
+          : 'Entrar na minha conta';
+      }
+      if (msgEl) msgEl.textContent = '';
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        homeAuthMode = tab.dataset.authMode;
+        updateModeUI();
+      });
+    });
+
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        authBubbleDismissed = true;
+        renderHomeAuthAndGreeting();
+      });
+    }
+
+    async function submitHomeAuth() {
+      const name = nameInput ? (nameInput.value || '').trim() : '';
+      const email = emailInput ? (emailInput.value || '').trim() : '';
+      const pass = passInput ? (passInput.value || '') : '';
+
+      if (homeAuthMode === 'signup' && !name) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = 'Digite seu nome para aparecer no aplicativo.';
+        return;
+      }
+      if (!email || pass.length < 6) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = 'Informe um e-mail válido e senha de pelo menos 6 caracteres.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      msgEl.style.color = '#fde68a';
+      msgEl.textContent = homeAuthMode === 'signup' ? 'Criando sua conta...' : 'Entrando...';
+
+      try {
+        if (homeAuthMode === 'signup') {
+          await window.AppCloud.signUp(email, pass, name);
+          state.userName = name;
+        } else {
+          await window.AppCloud.signIn(email, pass);
+        }
+
+        if (passInput) passInput.value = '';
+        msgEl.textContent = 'Sincronizando seu progresso...';
+        state = await window.AppCloud.syncNow(state);
+        const resolvedName = window.AppCloud.getUserName(state);
+        if (resolvedName) state.userName = resolvedName;
+        window.AppStorage.save(state, true);
+
+        sfxShower();
+        showToast(state.userName ? `🎉 Bem-vindo(a), ${state.userName}!` : '✅ Conta conectada na nuvem!');
+        renderTopBar();
+        renderTrail();
+        renderSettings();
+      } catch (err) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = '❌ ' + (err.message || 'Erro ao conectar.');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    if (submitBtn) submitBtn.addEventListener('click', submitHomeAuth);
+    if (passInput) {
+      passInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitHomeAuth();
+      });
+    }
+    updateModeUI();
   }
 
   function renderLevelTabs() {
@@ -355,10 +612,13 @@
   }
 
   function renderTrail() {
+    renderHomeAuthAndGreeting();
+    renderDueReviewsBanner();
     renderLevelTabs();
     document.getElementById('level-subtitle').textContent = window.LEVELS_META[currentLevel];
     const container = document.getElementById('trail-container');
     container.innerHTML = '';
+    container.classList.remove('has-bubbles');
 
     const offlineBar = document.getElementById('level-offline-bar');
     const levelUnlocked = isLevelUnlocked(currentLevel);
@@ -385,7 +645,7 @@
       dlCard.innerHTML = `
         <div style="font-size:2.6rem;margin-bottom:10px;">⬇️</div>
         <h3 style="margin-bottom:6px;">Nível ${currentLevel} pronto para baixar</h3>
-        <p class="muted" style="margin-bottom:16px;">Baixe apenas este nível (~25 KB) para estudar todas as 5 lições offline.</p>
+        <p class="muted" style="margin-bottom:16px;">Baixe apenas este nível (~25 KB) para estudar todas as lições offline.</p>
         <button class="btn-primary" id="btn-dl-current-level" style="width:100%;">⬇️ Baixar Nível ${currentLevel} Offline</button>
       `;
       dlCard.querySelector('#btn-dl-current-level').addEventListener('click', async (e) => {
@@ -402,45 +662,107 @@
     }
 
     offlineBar.innerHTML = `<span class="offline-pill-ok">✅ Nível ${currentLevel} salvo offline</span>`;
+    container.classList.add('has-bubbles');
 
     const items = loadedScenarios.filter((s) => s.level === currentLevel);
-    items.forEach((s) => {
-      const stars = state.completedLessons[s.id] || 0;
+    let activeBubbleEl = null;
+    let completedInLevel = 0;
+
+    items.forEach((s, idx) => {
+      const stars = Math.min(5, state.completedLessons[s.id] || 0);
       const unlocked = isScenarioUnlocked(s.id);
+      const isCompleted = stars >= 5;
+      const isInProgress = unlocked && stars > 0 && stars < 5;
+      const isCurrent = unlocked && !isCompleted;
+      if (isCompleted) completedInLevel++;
+
+      const sideClass = idx % 2 === 0 ? 'bubble-left' : 'bubble-right';
+      const stateClass = !unlocked ? 'locked' : isCompleted ? 'completed' : 'current';
+
       const card = document.createElement('div');
-      card.className = 'lesson-circle-card' + (stars > 0 ? ' completed' : '') + (!unlocked ? ' locked' : '');
+      card.className = `lesson-bubble-card ${sideClass} ${stateClass}`;
 
       let starsHtml = '';
-      for (let i = 1; i <= 3; i++) {
+      for (let i = 1; i <= 5; i++) {
         starsHtml += `<span class="${i <= stars ? '' : 'star-off'}">⭐</span>`;
       }
 
+      let actionsHtml = '';
+      if (!unlocked) {
+        actionsHtml = `<button class="btn-bubble-locked">🔒 Bloqueado</button>`;
+      } else if (isCompleted) {
+        const isDue = window.AppStorage.isScenarioDueForReview(state, s.id);
+        actionsHtml = `
+          <button class="btn-bubble-repeat">Repetir</button>
+          <button class="btn-bubble-practice" data-review-mode="${isDue ? '1' : '0'}" title="${isDue ? 'Fazer revisão espaçada de 1 min' : 'Ir direto para o Exercício Final'}">${isDue ? '🔄 Revisar' : '⚡ Prática'}</button>
+        `;
+      } else if (isInProgress) {
+        const nextPhase = stars + 1;
+        actionsHtml = `
+          <button class="btn-bubble-start" data-resume-step="${nextPhase}">Continuar (${nextPhase}/5)</button>
+          <button class="btn-bubble-restart" title="Recomeçar da Fase 1">↺</button>
+        `;
+      } else {
+        actionsHtml = `
+          <button class="btn-bubble-start" data-resume-step="1">Começar</button>
+          ${state.unlockAll ? '<button class="btn-bubble-practice" style="flex:0 0 auto;padding:10px 14px;" title="Ir direto para o Exercício Final">⚡</button>' : ''}
+        `;
+      }
+
+      const reviewDue = isCompleted && window.AppStorage.isScenarioDueForReview(state, s.id);
+      const reviewMastered = isCompleted && window.AppStorage.isScenarioMastered(state, s.id);
+      const reviewBadgeHtml = reviewDue
+        ? '<span class="review-due-badge">🔄 Revisar</span>'
+        : reviewMastered
+          ? '<span class="review-mastered-badge">🧠 Fixado</span>'
+          : '';
+
       card.innerHTML = `
-        <span class="lesson-num">Cenário ${s.id} • ${s.phrases.length} frases</span>
-        <div class="lesson-emoji">${unlocked ? s.emoji : '🔒'}</div>
-        <h3 class="lesson-title">${s.title}</h3>
-        <div class="stars-row">${starsHtml}</div>
-        <div class="circle-actions">
-          ${
-            unlocked
-              ? `<button class="btn-start-circle">${stars > 0 ? 'Repetir' : 'Começar'}</button>
-                 ${stars > 0 || state.unlockAll ? '<button class="btn-quick-circle" title="Ir direto para a Prática Aleatória">⚡ Prática</button>' : ''}`
-              : `<button class="btn-locked-circle">🔒 Bloqueado</button>`
-          }
+        <div class="bubble-meta">
+          ${!unlocked ? '<span>🔒</span>' : ''}
+          <span>Cenário ${s.id} • ${s.phrases.length} frases</span>
+          ${reviewBadgeHtml}
         </div>
+        <div class="bubble-title-row">
+          ${unlocked ? `<span class="bubble-emoji">${s.emoji}</span>` : ''}
+          <h3 class="bubble-title">${s.title}</h3>
+        </div>
+        ${unlocked ? `<div class="bubble-stars">${starsHtml}</div>` : ''}
+        <div class="bubble-actions">${actionsHtml}</div>
       `;
 
       if (unlocked) {
-        card.querySelector('.btn-start-circle').addEventListener('click', () => startLesson(s, 1));
-        const quickBtn = card.querySelector('.btn-quick-circle');
-        if (quickBtn) quickBtn.addEventListener('click', () => startLesson(s, 5));
+        const startBtn = card.querySelector('.btn-bubble-start');
+        if (startBtn) {
+          const targetStep = Number(startBtn.dataset.resumeStep) || 1;
+          startBtn.addEventListener('click', () => startLesson(s, targetStep));
+        }
+        const repeatBtn = card.querySelector('.btn-bubble-repeat');
+        if (repeatBtn) repeatBtn.addEventListener('click', () => startLesson(s, 1));
+        const restartBtn = card.querySelector('.btn-bubble-restart');
+        if (restartBtn) restartBtn.addEventListener('click', () => startLesson(s, 1));
+        const quickBtn = card.querySelector('.btn-bubble-practice');
+        if (quickBtn) {
+          quickBtn.addEventListener('click', () => {
+            if (quickBtn.dataset.reviewMode === '1') startSpacedReview(s);
+            else startLesson(s, 5);
+          });
+        }
+        if (isCurrent && !activeBubbleEl) activeBubbleEl = card;
       } else {
-        card.querySelector('.btn-locked-circle').addEventListener('click', () => {
-          showToast(`Conclua o Cenário ${s.id - 1} para desbloquear esta lição!`);
+        card.querySelector('.btn-bubble-locked').addEventListener('click', () => {
+          showToast(`Conclua as 5 fases do Cenário ${s.id - 1} para desbloquear!`);
         });
       }
       container.appendChild(card);
     });
+
+    // Rola suavemente para a lição ativa caso o aluno já tenha avançado neste nível
+    if (activeBubbleEl && completedInLevel >= 2) {
+      setTimeout(() => {
+        activeBubbleEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
 
     // CARD DE CHECKPOINT AO FINAL DO NÍVEL
     const cpUnlocked = isCheckpointUnlocked(currentLevel);
@@ -597,6 +919,8 @@
   function finishQuickWorkout() {
     const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
     state = window.AppStorage.recordStudy(state, 3);
+    notifyStreakBonusIfAny();
+    sfxShower();
     document.getElementById('lesson-progress-fill').style.width = '100%';
     document.getElementById('lesson-step-label').textContent = 'Concluído!';
 
@@ -612,6 +936,93 @@
     `;
     footer.innerHTML = `<button class="btn-green" id="btn-qw-close">Voltar à Trilha</button>`;
     document.getElementById('btn-qw-close').addEventListener('click', () => {
+      document.getElementById('lesson-modal').classList.add('hidden');
+      lesson = null;
+      renderTopBar();
+      renderTrail();
+      renderSettings();
+    });
+  }
+
+
+  // ==================== REVISÃO ESPAÇADA (1 MIN • 5 QUESTÕES) ====================
+  function startSpacedReview(scenario) {
+    if (!scenario || !scenario.phrases || !scenario.phrases.length) return;
+    const errorSet = new Set((state.frequentErrors || []).map((e) => e.en));
+    const priority = scenario.phrases.filter((p) => errorSet.has(p.en));
+    const rest = shuffle(scenario.phrases.filter((p) => !errorSet.has(p.en)));
+    const selected = [...shuffle(priority), ...rest].slice(0, Math.min(5, scenario.phrases.length));
+    const methods = ['listening', 'blocks', 'writing'];
+    const queue = selected.map((phrase, idx) => ({
+      phrase,
+      method: methods[idx % methods.length],
+      isReview: true,
+      isRetry: false,
+      reviewFrom: scenario.title
+    }));
+
+    lesson = {
+      mode: 'review',
+      scenario,
+      levelNum: scenario.level,
+      practiceQueue: queue,
+      subIndex: 0,
+      errors: 0,
+      totalChecks: 0,
+      builtChunks: []
+    };
+    updateLessonVoiceButton();
+    document.getElementById('lesson-modal').classList.remove('hidden');
+    renderSpacedReviewStep();
+  }
+
+  function renderSpacedReviewStep() {
+    const total = lesson.practiceQueue.length;
+    const pct = Math.round((lesson.subIndex / total) * 100);
+    document.getElementById('lesson-progress-fill').style.width = pct + '%';
+    document.getElementById('lesson-step-label').textContent = `Revisão ${lesson.subIndex + 1}/${total}`;
+
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = '';
+    footer.innerHTML = '';
+    renderPracticeTask(body, footer, 'review');
+  }
+
+  function finishSpacedReview() {
+    const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
+    const passed = accuracy >= 80;
+    const scen = lesson.scenario;
+    const res = window.AppStorage.updateScenarioReviewResult(state, scen.id, passed);
+    if (passed) {
+      window.AppStorage.addWeeklyStars(state, 1);
+      sfxShower();
+    }
+    state = window.AppStorage.recordStudy(state, 2);
+    notifyStreakBonusIfAny();
+
+    document.getElementById('lesson-progress-fill').style.width = '100%';
+    document.getElementById('lesson-step-label').textContent = passed ? 'Revisado! 🧠' : 'Reforço';
+
+    const nextText = res.mastered
+      ? '🧠 Memória de longo prazo consolidada! Cenário marcado como Fixado.'
+      : passed
+        ? `📅 Próxima revisão agendada para daqui a <strong>${res.nextDays} dias</strong>.`
+        : `🔁 Precisão abaixo de 80% — manteremos a revisão para daqui a <strong>${res.nextDays} dias</strong> (suas 5 estrelas continuam intactas!).`;
+
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = `
+      <div class="complete-screen">
+        <div class="phase-big-star">${res.mastered ? '🧠' : passed ? '⭐' : '💪'}</div>
+        <h2 style="margin-top:8px;">${passed ? 'Revisão Concluída!' : 'Continue Praticando!'}</h2>
+        <p class="muted" style="margin-top:6px;">${scen.emoji} ${scen.title} • Precisão: <strong>${accuracy}%</strong></p>
+        <p style="margin-top:12px;font-size:0.92rem;">${nextText}</p>
+        ${passed ? '<div class="phase-saved-pill">+1 ⭐ no Ranking Semanal • +2 min na meta</div>' : ''}
+      </div>
+    `;
+    footer.innerHTML = `<button class="btn-green" id="btn-rev-close">Voltar à Trilha</button>`;
+    document.getElementById('btn-rev-close').addEventListener('click', () => {
       document.getElementById('lesson-modal').classList.add('hidden');
       lesson = null;
       renderTopBar();
@@ -641,9 +1052,12 @@
     const medal = window.MEDALS_META[lvl];
 
     if (passed) {
+      sfxJackpot();
       if (!state.completedCheckpoints) state.completedCheckpoints = {};
       state.completedCheckpoints[lvl] = Math.max(state.completedCheckpoints[lvl] || 0, accuracy);
+      window.AppStorage.addWeeklyStars(state, 2);
       state = window.AppStorage.recordStudy(state, 5);
+      notifyStreakBonusIfAny();
       const nextLvl = lvl + 1;
       if (nextLvl <= window.TOTAL_LEVELS && !window.AppStorage.isLevelDownloaded(nextLvl)) {
         downloadLevel(nextLvl, false);
@@ -665,7 +1079,29 @@
         </p>
       </div>
     `;
-    footer.innerHTML = `<button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>`;
+    footer.innerHTML = passed
+      ? `<div class="complete-actions">
+           <button class="btn-primary" id="btn-cp-share" style="width:100%;">📲 Compartilhar Conquista</button>
+           <button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>
+         </div>`
+      : `<button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>`;
+
+    const shareBtn = document.getElementById('btn-cp-share');
+    if (shareBtn && window.AppShareCard) {
+      shareBtn.addEventListener('click', () => {
+        window.AppShareCard.openModal({
+          medalIcon: medal.icon,
+          medalName: medal.name,
+          levelNum: lvl,
+          levelTitle: window.LEVELS_META[lvl] || '',
+          accuracy,
+          streak: state.streak,
+          totalStars: window.AppStorage.getTotalStars(state),
+          userName: window.AppCloud ? window.AppCloud.getUserName(state) : state.userName
+        });
+      });
+    }
+
     document.getElementById('btn-cp-close').addEventListener('click', () => {
       document.getElementById('lesson-modal').classList.add('hidden');
       lesson = null;
@@ -700,6 +1136,75 @@
     else if (lesson.step === 3) renderStepBuilder(body, footer);
     else if (lesson.step === 4) renderStepDialogue(body, footer);
     else if (lesson.step === 5) renderPracticeTask(body, footer, false);
+  }
+
+  // Salva progresso ao concluir cada fase (1 a 4), toca cascata de moedas e exibe +1 estrela
+  function completePhase(completedStep) {
+    const scen = lesson.scenario;
+    const prevStars = state.completedLessons[scen.id] || 0;
+    const newStars = Math.min(5, Math.max(prevStars, completedStep));
+    const gained = Math.max(0, newStars - prevStars);
+    state.completedLessons[scen.id] = newStars;
+    if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
+    state = window.AppStorage.recordStudy(state, 1);
+    notifyStreakBonusIfAny();
+
+    renderTopBar();
+    renderTrail();
+    renderSettings();
+
+    window.AppSpeech.stop();
+    sfxShower();
+
+    const pct = Math.min(100, completedStep * 20);
+    document.getElementById('lesson-progress-fill').style.width = pct + '%';
+    document.getElementById('lesson-step-label').textContent = `Fase ${completedStep}/5 ⭐`;
+
+    const info = PHASE_INFO[completedStep] || { emoji: '⭐', title: `Fase ${completedStep}` };
+    const nextStep = completedStep + 1;
+    const nextInfo = PHASE_INFO[nextStep] || { emoji: '➡️', title: `Fase ${nextStep}` };
+
+    let starsHtml = '';
+    for (let i = 1; i <= 5; i++) {
+      const cls = i === completedStep ? 'star-new' : i <= newStars ? '' : 'star-off';
+      starsHtml += `<span class="${cls}">⭐</span>`;
+    }
+
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = `
+      <div class="phase-complete-screen">
+        <div class="phase-big-star">⭐</div>
+        <span class="method-badge">${info.emoji} Fase ${completedStep} de 5 concluída!</span>
+        <h2 style="margin-top:6px;">${info.title}</h2>
+        <div class="phase-stars-row">${starsHtml}</div>
+        <p style="font-size:0.98rem;font-weight:800;color:var(--yellow);">+1 Estrela conquistada!</p>
+        <div class="phase-saved-pill">✅ Progresso salvo automaticamente (${newStars}/5 ⭐)</div>
+        <p class="muted" style="margin-top:14px;">Próxima etapa: <strong>${nextInfo.emoji} ${nextInfo.title}</strong></p>
+      </div>
+    `;
+    footer.innerHTML = `
+      <div class="complete-actions">
+        <button class="btn-green" id="btn-go-next-phase">Continuar para Fase ${nextStep}/5 →</button>
+        <button class="btn-secondary" id="btn-pause-to-trail">Voltar à Trilha (já está salvo)</button>
+      </div>
+    `;
+
+    document.getElementById('btn-go-next-phase').addEventListener('click', () => {
+      lesson.step = nextStep;
+      lesson.subIndex = 0;
+      if (nextStep === 4) lesson.chatHistory = [];
+      renderLessonStep();
+    });
+
+    document.getElementById('btn-pause-to-trail').addEventListener('click', () => {
+      window.AppSpeech.stop();
+      document.getElementById('lesson-modal').classList.add('hidden');
+      lesson = null;
+      renderTopBar();
+      renderTrail();
+      renderSettings();
+    });
   }
 
   // ETAPA 1: Aquecimento de Palavras-Chave (Novo!)
@@ -743,8 +1248,10 @@
 
         if (opt.correct) {
           btn.classList.add('correct');
+          sfxCoin();
         } else {
           btn.classList.add('wrong');
+          sfxError();
           lesson.errors++;
           lesson.keywordQueue.push({ ...item, isRetry: true });
         }
@@ -759,13 +1266,12 @@
         document.getElementById('btn-next-kw').addEventListener('click', () => {
           lesson.subIndex++;
           if (lesson.subIndex >= lesson.keywordQueue.length) {
-            lesson.step = 2;
-            lesson.subIndex = 0;
+            completePhase(1);
+          } else {
+            renderLessonStep();
           }
-          renderLessonStep();
         });
       });
-      optButtons.push(btn);
       optContainer.appendChild(btn);
     });
   }
@@ -813,8 +1319,10 @@
 
         if (opt.correct) {
           btn.classList.add('correct');
+          sfxCoin();
         } else {
           btn.classList.add('wrong');
+          sfxError();
           lesson.errors++;
           lesson.vocabQueue.push({ ...item, isRetry: true });
           window.AppStorage.recordErrorPhrase(state, item, lesson.scenario);
@@ -831,10 +1339,10 @@
         document.getElementById('btn-next-step').addEventListener('click', () => {
           lesson.subIndex++;
           if (lesson.subIndex >= lesson.vocabQueue.length) {
-            lesson.step = 3;
-            lesson.subIndex = 0;
+            completePhase(2);
+          } else {
+            renderLessonStep();
           }
-          renderLessonStep();
         });
       });
       optContainer.appendChild(btn);
@@ -916,7 +1424,10 @@
       const expected = targetParts.map((p) => p.text).join(' ');
       const ok = userSentence === expected;
       lesson.totalChecks++;
-      if (!ok) {
+      if (ok) {
+        sfxCoin();
+      } else {
+        sfxError();
         lesson.errors++;
         lesson.builderQueue.push({ ...item, isRetry: true });
       }
@@ -934,11 +1445,10 @@
       document.getElementById('btn-next-builder').addEventListener('click', () => {
         lesson.subIndex++;
         if (lesson.subIndex >= lesson.builderQueue.length) {
-          lesson.step = 4;
-          lesson.subIndex = 0;
-          lesson.chatHistory = [];
+          completePhase(3);
+        } else {
+          renderLessonStep();
         }
-        renderLessonStep();
       });
     });
   }
@@ -1051,9 +1561,11 @@
 
         if (opt.correct) {
           btn.classList.add('correct');
+          sfxCoin();
           window.AppSpeech.speak(opt.en);
         } else {
           btn.classList.add('wrong');
+          sfxError();
           lesson.errors++;
           lesson.dialogueQueue.push({ ...turn, isRetry: true });
         }
@@ -1077,14 +1589,13 @@
         document.getElementById('btn-next-dialogue').addEventListener('click', () => {
           lesson.subIndex++;
           if (lesson.subIndex >= lesson.dialogueQueue.length) {
-            lesson.step = 5;
-            lesson.subIndex = 0;
-            renderLessonStep();
+            completePhase(4);
           } else {
             renderLessonStep();
           }
         });
       });
+      optButtons.push(btn);
       optContainer.appendChild(btn);
     });
   }
@@ -1120,11 +1631,12 @@
       lesson.subIndex++;
       if (lesson.subIndex >= lesson.practiceQueue.length) {
         if (isCheckpoint === 'quick') finishQuickWorkout();
+        else if (isCheckpoint === 'review') finishSpacedReview();
         else if (isCheckpoint) finishCheckpoint();
         else finishLesson();
       } else {
         if (isCheckpoint === 'quick') renderQuickWorkoutStep();
-        else if (isCheckpoint) renderCheckpointStep();
+        else if (isCheckpoint === 'review') renderSpacedReviewStep();
         else renderLessonStep();
       }
     }
@@ -1176,6 +1688,7 @@
           const audioBtn = audioCol.querySelector(`[data-id="${selectedAudioId}"]`);
 
           if (selectedAudioId === p.idx) {
+            sfxCoin();
             audioBtn.classList.remove('selected');
             audioBtn.classList.add('matched');
             btn.classList.add('matched');
@@ -1191,6 +1704,7 @@
               document.getElementById('btn-lp-next').addEventListener('click', advance);
             }
           } else {
+            sfxError();
             lesson.errors++;
             hadError = true;
             btn.classList.add('wrong-flash');
@@ -1240,7 +1754,10 @@
         const sim = window.AppSpeech.similarity(phrase.en, input.value);
         const ok = typed === expected || sim >= 85;
         lesson.totalChecks++;
-        if (!ok) {
+        if (ok) {
+          sfxCoin();
+        } else {
+          sfxError();
           lesson.errors++;
           requeueTask();
         }
@@ -1317,6 +1834,8 @@
             micBtn.classList.remove('listening');
             label.textContent = 'Repetir novamente';
             const score = window.AppSpeech.similarity(phrase.en, transcript);
+            if (score >= 60) sfxCoin();
+            else sfxError();
             bestScore = bestScore === null ? score : Math.max(bestScore, score);
             resBox.classList.remove('hidden');
             resBox.innerHTML = `
@@ -1411,7 +1930,10 @@
         const expected = normalizeText(phrase.en);
         const ok = userSentence === expected;
         lesson.totalChecks++;
-        if (!ok) {
+        if (ok) {
+          sfxCoin();
+        } else {
+          sfxError();
           lesson.errors++;
           requeueTask();
         }
@@ -1463,9 +1985,12 @@
         if (optContainer.dataset.locked) return;
         optContainer.dataset.locked = '1';
         lesson.totalChecks++;
-        if (c.correct) btn.classList.add('correct');
-        else {
+        if (c.correct) {
+          btn.classList.add('correct');
+          sfxCoin();
+        } else {
           btn.classList.add('wrong');
+          sfxError();
           lesson.errors++;
           requeueTask();
         }
@@ -1483,16 +2008,22 @@
   }
 
   function finishLesson() {
-    const accuracy = lesson.totalChecks > 0 ? 1 - lesson.errors / lesson.totalChecks : 1;
-    const stars = accuracy >= 0.85 ? 3 : accuracy >= 0.6 ? 2 : 1;
     const currentScenario = lesson.scenario;
+    const stars = 5;
 
-    const prev = state.completedLessons[currentScenario.id] || 0;
-    state.completedLessons[currentScenario.id] = Math.max(prev, stars);
-    state = window.AppStorage.recordStudy(state, 5);
+    const prevStars = state.completedLessons[currentScenario.id] || 0;
+    const gained = Math.max(0, 5 - prevStars);
+    state.completedLessons[currentScenario.id] = 5;
+    if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
+    window.AppStorage.scheduleScenarioReview(state, currentScenario.id);
+    state = window.AppStorage.recordStudy(state, 2);
+    notifyStreakBonusIfAny();
+
+    window.AppSpeech.stop();
+    sfxJackpot();
 
     document.getElementById('lesson-progress-fill').style.width = '100%';
-    document.getElementById('lesson-step-label').textContent = 'Concluído!';
+    document.getElementById('lesson-step-label').textContent = '5/5 ⭐ Concluído!';
 
     const body = document.getElementById('lesson-body');
     const footer = document.getElementById('lesson-footer');
@@ -1501,12 +2032,13 @@
 
     body.innerHTML = `
       <div class="complete-screen">
-        <div style="font-size:3.5rem;">${currentScenario.emoji}</div>
-        <h2 style="margin-top:10px;">Cenário Dominado!</h2>
-        <p class="muted" style="margin-top:6px;">${currentScenario.title} (${currentScenario.phrases.length} frases)</p>
-        <div class="complete-stars">${'⭐'.repeat(stars)}</div>
-        <p style="font-size:0.95rem;">
-          ${isLastOfLevel ? `🏆 Você liberou o <strong>Checkpoint do Nível ${currentScenario.level}</strong>!` : '+5 min adicionados à sua meta diária!'}
+        <div class="phase-big-star">⭐</div>
+        <h2 style="margin-top:8px;">Cenário Dominado!</h2>
+        <p class="muted" style="margin-top:4px;">${currentScenario.title} (${currentScenario.phrases.length} frases)</p>
+        <div class="phase-stars-row"><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span class="star-new">⭐</span></div>
+        <div class="phase-saved-pill">✅ Todas as 5 fases concluídas e salvas!</div>
+        <p style="font-size:0.92rem;margin-top:12px;">
+          ${isLastOfLevel ? `🏆 Você liberou o <strong>Checkpoint do Nível ${currentScenario.level}</strong>!` : '🔓 Próximo cenário desbloqueado na trilha!'}
         </p>
       </div>
     `;
@@ -1565,6 +2097,7 @@
           micBtn.classList.remove('listening');
           label.textContent = 'Toque para repetir';
           const score = window.AppSpeech.similarity(target, transcript);
+          if (score >= 60) sfxCoin(); else sfxError();
           resultBox.classList.remove('hidden');
           resultBox.innerHTML = `
             <strong>Você disse:</strong> "${transcript}"<br/>
@@ -1607,6 +2140,7 @@
       const expected = normalizeText(p.en);
       const sim = window.AppSpeech.similarity(p.en, input.value);
       const ok = typed === expected || sim >= 85;
+      if (ok) sfxCoin(); else sfxError();
       window.AppSpeech.speak(p.en);
       fb.classList.remove('hidden');
       fb.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
@@ -1694,6 +2228,7 @@
       btn.textContent = c.pt;
       btn.addEventListener('click', () => {
         const ok = c.en === quickListenAnswer.en;
+        if (ok) sfxCoin(); else sfxError();
         btn.classList.add(ok ? 'correct' : 'wrong');
         fb.classList.remove('hidden');
         fb.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
@@ -1929,6 +2464,133 @@
   }
 
   /* ==================== TAB 4: AJUSTES, MEDALHAS E BACKUP ==================== */
+  // ==================== RANKING SEMANAL (OPCIONAL) ====================
+  function bindRankingModal() {
+    const closeBtn = document.getElementById('btn-close-ranking');
+    const refreshBtn = document.getElementById('btn-refresh-ranking');
+    const toggleBtn = document.getElementById('btn-ranking-toggle-modal');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        document.getElementById('ranking-modal').classList.add('hidden');
+      });
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => loadRankingList());
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', async () => {
+        await setRankingOptIn(!state.rankingOptIn);
+        loadRankingList();
+      });
+    }
+  }
+
+  async function setRankingOptIn(enable) {
+    const msgEl = document.getElementById('ranking-optin-msg');
+    if (enable && (!window.AppCloud || !window.AppCloud.getUser())) {
+      if (msgEl) {
+        msgEl.style.color = '#fde68a';
+        msgEl.textContent = 'Crie ou entre na sua conta na nuvem (Supabase) para aparecer no ranking.';
+      }
+      showToast('☁️ Entre na sua conta na nuvem para participar do ranking!');
+      const sel = document.getElementById('select-ranking-optin');
+      if (sel) sel.value = 'off';
+      return false;
+    }
+
+    state.rankingOptIn = Boolean(enable);
+    window.AppStorage.ensureWeeklyCycle(state);
+    window.AppStorage.save(state);
+
+    if (window.AppCloud && window.AppCloud.getUser() && navigator.onLine) {
+      if (state.rankingOptIn) {
+        const ok = await window.AppCloud.syncLeaderboard(state);
+        if (msgEl) {
+          msgEl.style.color = ok ? '#86efac' : '#fde68a';
+          msgEl.textContent = ok
+            ? '✅ Você entrou no Ranking Semanal! Apenas seu primeiro nome e estrelas aparecem.'
+            : '⚠️ Ativado! Execute o SQL da tabela weekly_leaderboard no Supabase para publicar.';
+        }
+      } else {
+        await window.AppCloud.removeFromLeaderboard(state.weeklyWeekKey);
+        if (msgEl) {
+          msgEl.style.color = '#fde68a';
+          msgEl.textContent = '🔒 Você saiu do ranking público desta semana.';
+        }
+      }
+    }
+    renderSettings();
+    return true;
+  }
+
+  function openRankingModal() {
+    window.AppStorage.ensureWeeklyCycle(state);
+    document.getElementById('ranking-modal').classList.remove('hidden');
+    loadRankingList();
+  }
+
+  async function loadRankingList() {
+    window.AppStorage.ensureWeeklyCycle(state);
+    const weekKey = state.weeklyWeekKey;
+    const weekEl = document.getElementById('ranking-modal-week');
+    const myEl = document.getElementById('ranking-modal-mystats');
+    const hintEl = document.getElementById('ranking-modal-optin-hint');
+    const listEl = document.getElementById('ranking-list');
+    const toggleBtn = document.getElementById('btn-ranking-toggle-modal');
+
+    if (weekEl) weekEl.textContent = `Semana ${weekKey} • Reinicia toda segunda-feira`;
+    if (myEl) myEl.textContent = `⭐ ${state.weeklyStars || 0} estrelas esta semana • 🔥 ${state.streak || 0}d`;
+    if (hintEl) {
+      hintEl.textContent = state.rankingOptIn
+        ? '🌍 Seu primeiro nome está visível no ranking semanal.'
+        : '🔒 Modo privado: você pode ver o ranking sem exibir seu nome.';
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = state.rankingOptIn
+        ? '🔒 Sair do Ranking Semanal'
+        : '🌍 Participar do Ranking Semanal';
+    }
+
+    if (!listEl) return;
+    listEl.innerHTML = `<p class="muted" style="text-align:center;padding:18px;">Carregando ranking da semana...</p>`;
+
+    if (!window.AppCloud || !window.AppCloud.isConfigured() || !navigator.onLine) {
+      listEl.innerHTML = `<p class="muted" style="text-align:center;padding:18px;">📡 Conecte-se à internet para ver o Ranking Semanal.</p>`;
+      return;
+    }
+
+    const res = await window.AppCloud.fetchWeeklyLeaderboard(weekKey);
+    if (!res.ok) {
+      listEl.innerHTML = `<div class="cloud-notice" style="text-align:center;">⚙️ Tabela do ranking ainda não criada no Supabase. Rode o arquivo <code>supabase-v12-setup.sql</code> no SQL Editor para ativar o Ranking Semanal!</div>`;
+      return;
+    }
+
+    if (!res.rows.length) {
+      listEl.innerHTML = `<p class="muted" style="text-align:center;padding:20px;">Ninguém entrou no ranking desta semana ainda. Seja o primeiro clicando abaixo! 🚀</p>`;
+      return;
+    }
+
+    const meUser = window.AppCloud.getUser();
+    const myId = meUser ? meUser.id : null;
+    const medals = ['🥇', '🥈', '🥉'];
+    listEl.innerHTML = '';
+
+    res.rows.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.className = 'ranking-row' + (myId && r.user_id === myId ? ' me' : '');
+      const pos = medals[idx] || `#${idx + 1}`;
+      row.innerHTML = `
+        <span class="ranking-rank">${pos}</span>
+        <span class="ranking-name">${r.display_name || 'Aluno'}${myId && r.user_id === myId ? ' (Você)' : ''}</span>
+        <span class="ranking-score">
+          <span style="color:var(--yellow);">⭐ ${r.weekly_stars || 0}</span>
+          <span style="color:#fb923c;">🔥 ${r.streak || 0}</span>
+        </span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
   function renderMedals() {
     const grid = document.getElementById('medals-grid');
     grid.innerHTML = '';
@@ -1942,9 +2604,23 @@
         <span style="font-size:1.5rem;">${m.icon}</span>
         <div>
           <strong style="display:block;">${m.name}</strong>
-          <span class="muted">Nível ${lvl} ${earned ? `• ${score}%` : '• Bloqueada'}</span>
+          <span class="muted">Nível ${lvl} ${earned ? `• ${score}% • 📲` : '• Bloqueada'}</span>
         </div>
       `;
+      if (earned && window.AppShareCard) {
+        div.addEventListener('click', () => {
+          window.AppShareCard.openModal({
+            medalIcon: m.icon,
+            medalName: m.name,
+            levelNum: lvl,
+            levelTitle: window.LEVELS_META[lvl] || '',
+            accuracy: score,
+            streak: state.streak,
+            totalStars: window.AppStorage.getTotalStars(state),
+            userName: window.AppCloud ? window.AppCloud.getUserName(state) : state.userName
+          });
+        });
+      }
       grid.appendChild(div);
     }
   }
@@ -1970,20 +2646,252 @@
       window.AppStorage.save(state);
     });
 
-    // BACKUP & RESTORE
-    const backupMsg = document.getElementById('backup-msg');
-    document.getElementById('btn-export-file').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `falafacil-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      backupMsg.style.color = '#86efac';
-      backupMsg.textContent = '✅ Arquivo de backup baixado! Guarde-o no celular ou Google Drive.';
-    });
+    const sfxSel = document.getElementById('select-sfx');
+    if (sfxSel) {
+      sfxSel.addEventListener('change', (e) => {
+        state.sfxEnabled = e.target.value === 'on';
+        window.AppStorage.save(state);
+        if (state.sfxEnabled) sfxCoin();
+      });
+    }
 
+    // RANKING SEMANAL (OPCIONAL)
+    const rankOptSel = document.getElementById('select-ranking-optin');
+    if (rankOptSel) {
+      rankOptSel.addEventListener('change', (e) => {
+        setRankingOptIn(e.target.value === 'on');
+      });
+    }
+    const btnSettingsRank = document.getElementById('btn-settings-open-ranking');
+    if (btnSettingsRank) {
+      btnSettingsRank.addEventListener('click', openRankingModal);
+    }
+
+    // NOTIFICAÇÕES DIÁRIAS PROGRAMADAS
+    const notifSel = document.getElementById('select-notif-enabled');
+    const notifT1 = document.getElementById('input-notif-time-1');
+    const notifT2 = document.getElementById('input-notif-time-2');
+    const btnSaveNotif = document.getElementById('btn-save-notif');
+    const btnTestNotif = document.getElementById('btn-test-notif');
+    const notifMsg = document.getElementById('notif-msg');
+
+    async function saveNotificationSettings() {
+      const enabled = notifSel ? notifSel.value === 'on' : false;
+      const times = [];
+      if (notifT1 && notifT1.value) times.push(notifT1.value);
+      if (notifT2 && notifT2.value && !times.includes(notifT2.value)) times.push(notifT2.value);
+      if (!times.length) times.push('20:00');
+
+      if (enabled && window.AppNotifications) {
+        const perm = await window.AppNotifications.requestPermission();
+        if (perm !== 'granted') {
+          if (notifSel) notifSel.value = 'off';
+          state.notifEnabled = false;
+          window.AppStorage.save(state);
+          if (notifMsg) {
+            notifMsg.style.color = '#fca5a5';
+            notifMsg.textContent = '⚠️ Permissão negada. Ative as notificações do FalaFácil nas configurações do Android.';
+          }
+          return;
+        }
+      }
+
+      state.notifEnabled = enabled;
+      state.notifTimes = times;
+      window.AppStorage.save(state);
+
+      let extra = '';
+      if (window.AppNotifications && window.AppCloud && window.AppCloud.getUser()) {
+        const syncRes = await window.AppNotifications.syncPushSubscription(state);
+        if (syncRes.synced) extra = ' e salvos na nuvem';
+      }
+      if (notifMsg) {
+        notifMsg.style.color = enabled ? '#86efac' : '#fde68a';
+        notifMsg.textContent = enabled
+          ? `✅ Lembretes ativados para ${times.join(' e ')}${extra}!`
+          : '🔕 Lembretes diários desativados.';
+      }
+      if (enabled) sfxCoin();
+    }
+
+    if (notifSel) notifSel.addEventListener('change', saveNotificationSettings);
+    if (btnSaveNotif) btnSaveNotif.addEventListener('click', saveNotificationSettings);
+    if (btnTestNotif) {
+      btnTestNotif.addEventListener('click', async () => {
+        if (!window.AppNotifications) return;
+        const res = await window.AppNotifications.sendTestNotification(state);
+        if (notifMsg) {
+          notifMsg.style.color = res.ok ? '#86efac' : '#fca5a5';
+          notifMsg.textContent = res.ok
+            ? '✅ Notificação de teste enviada! Veja na barra do celular.'
+            : '⚠️ ' + (res.reason || 'Ative as notificações no navegador/Android.');
+        }
+      });
+    }
+
+    // CONTA NA NUVEM (SUPABASE)
+    const cloudMsg = document.getElementById('cloud-msg');
+    const cloudName = document.getElementById('cloud-name');
+    const cloudEmail = document.getElementById('cloud-email');
+    const cloudPass = document.getElementById('cloud-password');
+
+    async function handleCloudAuth(mode) {
+      const name = cloudName ? (cloudName.value || '').trim() : '';
+      const email = (cloudEmail.value || '').trim();
+      const pass = cloudPass.value || '';
+      if (mode === 'signup' && !name) {
+        cloudMsg.style.color = '#fca5a5';
+        cloudMsg.textContent = 'Digite seu nome para aparecer no aplicativo.';
+        return;
+      }
+      if (!email || pass.length < 6) {
+        cloudMsg.style.color = '#fca5a5';
+        cloudMsg.textContent = 'Informe um e-mail válido e senha de pelo menos 6 caracteres.';
+        return;
+      }
+      cloudMsg.style.color = '#fde68a';
+      cloudMsg.textContent = mode === 'signup' ? 'Criando conta...' : 'Entrando...';
+      try {
+        if (mode === 'signup') {
+          await window.AppCloud.signUp(email, pass, name);
+          state.userName = name;
+        } else {
+          await window.AppCloud.signIn(email, pass);
+          if (name) state.userName = name;
+        }
+
+        cloudPass.value = '';
+        cloudMsg.style.color = '#fde68a';
+        cloudMsg.textContent = 'Sincronizando seu progresso...';
+        state = await window.AppCloud.syncNow(state);
+        const resolvedName = window.AppCloud.getUserName(state);
+        if (resolvedName) state.userName = resolvedName;
+        window.AppStorage.save(state, true);
+        sfxCoin();
+        cloudMsg.style.color = '#86efac';
+        cloudMsg.textContent = '✅ Conectado e progresso sincronizado na nuvem!';
+        renderTopBar();
+        renderTrail();
+        renderSettings();
+      } catch (err) {
+        cloudMsg.style.color = '#fca5a5';
+        cloudMsg.textContent = '❌ ' + (err.message || 'Erro ao conectar.');
+      }
+    }
+
+    const btnSaveProfileName = document.getElementById('btn-save-profile-name');
+    const profileNameInput = document.getElementById('cloud-profile-name');
+    if (btnSaveProfileName && profileNameInput) {
+      btnSaveProfileName.addEventListener('click', () => {
+        const newName = (profileNameInput.value || '').trim();
+        if (!newName) {
+          cloudMsg.style.color = '#fca5a5';
+          cloudMsg.textContent = 'Digite um nome antes de salvar.';
+          return;
+        }
+        state.userName = newName;
+        window.AppStorage.save(state);
+        sfxCoin();
+        cloudMsg.style.color = '#86efac';
+        cloudMsg.textContent = `✅ Nome salvo como "${newName}"!`;
+        renderTrail();
+        renderCloudPanel();
+      });
+    }
+
+    const btnSignIn = document.getElementById('btn-cloud-signin');
+    const btnSignUp = document.getElementById('btn-cloud-signup');
+    const btnSyncNow = document.getElementById('btn-cloud-sync');
+    const btnSignOut = document.getElementById('btn-cloud-signout');
+
+    if (btnSignIn) btnSignIn.addEventListener('click', () => handleCloudAuth('signin'));
+    if (btnSignUp) btnSignUp.addEventListener('click', () => handleCloudAuth('signup'));
+
+    if (btnSyncNow) {
+      btnSyncNow.addEventListener('click', async () => {
+        if (!navigator.onLine) {
+          cloudMsg.style.color = '#fca5a5';
+          cloudMsg.textContent = '⚠️ Sem internet no momento.';
+          return;
+        }
+        cloudMsg.style.color = '#fde68a';
+        cloudMsg.textContent = 'Sincronizando com o Supabase...';
+        try {
+          state = await window.AppCloud.syncNow(state);
+          window.AppStorage.save(state, true);
+          sfxCoin();
+          cloudMsg.style.color = '#86efac';
+          cloudMsg.textContent = `✅ Sincronizado às ${window.AppCloud.getLastSyncText()}!`;
+          renderTopBar();
+          renderTrail();
+          renderSettings();
+        } catch (err) {
+          cloudMsg.style.color = '#fca5a5';
+          cloudMsg.textContent = '❌ Erro ao sincronizar. Verifique sua tabela no Supabase.';
+        }
+      });
+    }
+
+    if (btnSignOut) {
+      btnSignOut.addEventListener('click', async () => {
+        await window.AppCloud.signOut();
+        authBubbleDismissed = false;
+        cloudMsg.style.color = '#fde68a';
+        cloudMsg.textContent = 'Você saiu da conta. Seu progresso local continua salvo neste aparelho.';
+        renderTrail();
+        renderCloudPanel();
+      });
+    }
+
+    // ATUALIZAÇÃO MANUAL SEGURA (mantém todo o progresso salvo no LocalStorage)
+    const forceUpdateBtn = document.getElementById('btn-force-update');
+    const updateMsg = document.getElementById('update-msg');
+    if (forceUpdateBtn) {
+      forceUpdateBtn.addEventListener('click', async () => {
+        if (!navigator.onLine) {
+          updateMsg.style.color = '#fca5a5';
+          updateMsg.textContent = '⚠️ Conecte-se à internet para verificar atualizações.';
+          return;
+        }
+        forceUpdateBtn.disabled = true;
+        forceUpdateBtn.textContent = 'Atualizando...';
+        updateMsg.style.color = '#fde68a';
+        updateMsg.textContent = 'Limpando cache antigo e buscando a versão mais nova...';
+
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const reg of regs) {
+              await reg.update().catch(() => {});
+              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          }
+          for (let lvl = 1; lvl <= window.TOTAL_LEVELS; lvl++) {
+            if (window.AppStorage.isLevelDownloaded(lvl)) {
+              await downloadLevel(lvl, true, true);
+            }
+          }
+          window.AppStorage.setDataVersion();
+          updateMsg.style.color = '#86efac';
+          updateMsg.textContent = '✅ Tudo atualizado! Recarregando aplicativo...';
+          setTimeout(() => {
+            window.location.replace('/?updated=' + Date.now());
+          }, 500);
+        } catch (err) {
+          forceUpdateBtn.disabled = false;
+          forceUpdateBtn.textContent = '🔄 Verificar e aplicar atualização agora';
+          updateMsg.style.color = '#fca5a5';
+          updateMsg.textContent = '⚠️ Erro ao atualizar. Tente novamente.';
+        }
+      });
+    }
+
+    // BACKUP MANUAL (SOMENTE CÓDIGO)
+    const backupMsg = document.getElementById('backup-msg');
     document.getElementById('btn-copy-code').addEventListener('click', async () => {
       const code = window.AppStorage.exportBackupCode(state);
       try {
@@ -2009,26 +2917,6 @@
         backupMsg.style.color = '#fca5a5';
         backupMsg.textContent = '❌ Código de backup inválido.';
       }
-    });
-
-    document.getElementById('restore-file-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          state = window.AppStorage.importBackupCode(reader.result);
-          backupMsg.style.color = '#86efac';
-          backupMsg.textContent = '✅ Progresso restaurado pelo arquivo!';
-          renderTopBar();
-          renderTrail();
-          renderSettings();
-        } catch {
-          backupMsg.style.color = '#fca5a5';
-          backupMsg.textContent = '❌ Arquivo de backup inválido.';
-        }
-      };
-      reader.readAsText(file);
     });
 
     document.getElementById('btn-reset-progress').addEventListener('click', () => {
@@ -2109,18 +2997,99 @@
     }
   }
 
+  function renderCloudPanel() {
+    const notCfg = document.getElementById('cloud-not-configured');
+    const loggedOut = document.getElementById('cloud-logged-out');
+    const loggedIn = document.getElementById('cloud-logged-in');
+    const nameEl = document.getElementById('cloud-user-name-display');
+    const emailEl = document.getElementById('cloud-user-email');
+    const profileInput = document.getElementById('cloud-profile-name');
+    if (!notCfg || !loggedOut || !loggedIn) return;
+
+    if (!window.AppCloud || !window.AppCloud.isConfigured()) {
+      notCfg.classList.remove('hidden');
+      loggedOut.classList.add('hidden');
+      loggedIn.classList.add('hidden');
+      return;
+    }
+
+    notCfg.classList.add('hidden');
+    const user = window.AppCloud.getUser();
+    if (user) {
+      loggedOut.classList.add('hidden');
+      loggedIn.classList.remove('hidden');
+      const displayName = window.AppCloud.getUserName(state);
+      if (nameEl) nameEl.textContent = displayName ? `👋 ${displayName}` : 'Aluno FalaFácil';
+      if (emailEl) emailEl.textContent = user.email || 'Conta conectada';
+      if (profileInput && document.activeElement !== profileInput) {
+        profileInput.value = displayName;
+      }
+    } else {
+      loggedOut.classList.remove('hidden');
+      loggedIn.classList.add('hidden');
+    }
+  }
+
   function renderSettings() {
-    const completed = Object.keys(state.completedLessons).length;
-    const totalStars = Object.values(state.completedLessons).reduce((a, b) => a + b, 0);
+    window.AppStorage.ensureWeeklyCycle(state);
+    const completed = Object.values(state.completedLessons).filter((v) => v >= 5).length;
+    const lessonStars = Object.values(state.completedLessons).reduce((a, b) => a + Math.min(5, b), 0);
+    const bonusStars = Number(state.bonusStars) || 0;
+    const totalStars = lessonStars + bonusStars;
+
     document.getElementById('stat-scenarios').textContent = `${completed}/${window.TOTAL_SCENARIOS}`;
-    document.getElementById('stat-stars').textContent = `${totalStars}/${window.TOTAL_SCENARIOS * 3}`;
+    document.getElementById('stat-stars').textContent = bonusStars > 0
+      ? `${totalStars} (+${bonusStars}🔥)`
+      : `${lessonStars}/${window.TOTAL_SCENARIOS * 5}`;
     document.getElementById('stat-favs').textContent = state.favorites.length;
+
+    // Escudo de Ofensiva & Próximo marco de estrelas bônus
+    const shields = Number(state.streakShields) || 0;
+    const shieldPill = document.getElementById('shield-badge-pill');
+    const shieldTxt = document.getElementById('shield-status-text');
+    if (shieldPill) {
+      shieldPill.textContent = shields > 0 ? `🛡️ ${shields} ativo` : '🛡️ Usado';
+      shieldPill.classList.toggle('empty', shields <= 0);
+    }
+    if (shieldTxt) {
+      shieldTxt.textContent = shields > 0
+        ? '1 escudo grátis ativo nesta semana: se falhar 1 dia, sua ofensiva não zera!'
+        : 'Escudo usado nesta semana. Um novo escudo grátis recarrega na próxima segunda-feira!';
+    }
+
+    const nextM = window.AppStorage.getNextStreakMilestone(state.streak);
+    const curStreak = Number(state.streak) || 0;
+    const pctM = Math.min(100, Math.round((curStreak / nextM.days) * 100));
+    const mLabel = document.getElementById('streak-milestone-label');
+    const mTotal = document.getElementById('streak-bonus-total');
+    const mFill = document.getElementById('streak-milestone-fill');
+    if (mLabel) mLabel.textContent = `🔥 Próximo bônus: ${curStreak}/${nextM.days} dias (+${nextM.stars} ⭐)`;
+    if (mTotal) mTotal.textContent = `+${bonusStars} ⭐ ganhas`;
+    if (mFill) mFill.style.width = `${pctM}%`;
+
+    // Ranking Semanal
+    const rankLbl = document.getElementById('ranking-week-label');
+    if (rankLbl) rankLbl.textContent = `Suas estrelas desta semana (${state.weeklyWeekKey}): ⭐ ${state.weeklyStars || 0}`;
+    const rankSel = document.getElementById('select-ranking-optin');
+    if (rankSel) rankSel.value = state.rankingOptIn ? 'on' : 'off';
+
+    // Notificações Diárias
+    const notifSel = document.getElementById('select-notif-enabled');
+    const notifT1 = document.getElementById('input-notif-time-1');
+    const notifT2 = document.getElementById('input-notif-time-2');
+    const times = Array.isArray(state.notifTimes) ? state.notifTimes : ['20:00'];
+    if (notifSel) notifSel.value = state.notifEnabled ? 'on' : 'off';
+    if (notifT1 && document.activeElement !== notifT1) notifT1.value = times[0] || '20:00';
+    if (notifT2 && document.activeElement !== notifT2) notifT2.value = times[1] || '';
 
     document.getElementById('select-accent').value = state.accent;
     document.getElementById('select-voice-gender').value = state.voiceGender || 'female';
     document.getElementById('select-goal').value = String(state.dailyGoal);
     document.getElementById('select-rate').value = String(state.rate);
+    const sfxSel = document.getElementById('select-sfx');
+    if (sfxSel) sfxSel.value = state.sfxEnabled === false ? 'off' : 'on';
     renderMedals();
+    renderCloudPanel();
     renderDevPanel();
   }
 
