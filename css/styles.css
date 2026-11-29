@@ -1623,3 +1623,115 @@ select {
   max-width: 340px;
   margin-top: 6px;
 }
+
+/* ==================== v11.0: 5 ESTRELAS, FASE CONCLUÍDA & SUPABASE CLOUD ==================== */
+.bubble-stars {
+  gap: 3px;
+  font-size: 1.02rem;
+}
+
+.phase-complete-screen {
+  text-align: center;
+  padding: 22px 8px;
+  animation: fadeIn 0.25s ease;
+}
+
+.phase-coin-burst {
+  font-size: 3.4rem;
+  margin-bottom: 6px;
+  animation: coinPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes coinPop {
+  0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(1.18) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.phase-stars-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 2rem;
+  margin: 14px 0 10px;
+}
+
+.phase-stars-row .star-new {
+  animation: starBounce 0.65s ease;
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.75));
+}
+
+@keyframes starBounce {
+  0% { transform: scale(0.3); }
+  55% { transform: scale(1.38); }
+  100% { transform: scale(1); }
+}
+
+.phase-saved-pill {
+  display: inline-block;
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 99px;
+  padding: 5px 14px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+.btn-bubble-restart {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  background: #1f242e;
+  color: var(--muted);
+  border: 1px solid #384152;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cloud-notice {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px dashed rgba(96, 165, 250, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: #bfdbfe;
+  line-height: 1.4;
+}
+
+.cloud-notice code {
+  background: rgba(15, 23, 42, 0.7);
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: #fde68a;
+}
+
+.cloud-user-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.cloud-badge-ok {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}

@@ -1,12 +1,15 @@
-const CACHE_NAME = 'falafacil-v10.4';
+const CACHE_NAME = 'falafacil-v11.0';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/css/styles.css',
   '/js/levels-meta.js',
-  '/js/speech.js',
+  '/js/supabase-config.js',
+  '/js/cloud.js',
   '/js/storage.js',
+  '/js/sfx.js',
+  '/js/speech.js',
   '/js/app.js',
   '/assets/icon-192.png',
   '/assets/icon-512.png',

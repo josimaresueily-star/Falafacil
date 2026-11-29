@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=10.4" />
+  <link rel="stylesheet" href="/css/styles.css?v=11.0" />
 </head>
 <body>
   <div id="app">
@@ -202,7 +202,7 @@
             <span class="stat-label">Cenários dominados</span>
           </div>
           <div class="stat-box">
-            <span class="stat-value" id="stat-stars">0/147</span>
+            <span class="stat-value" id="stat-stars">0/245</span>
             <span class="stat-label">Estrelas ganhas</span>
           </div>
           <div class="stat-box">
@@ -264,6 +264,49 @@
               <option value="1.1">Rápido (1.1x)</option>
             </select>
           </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>🪙 Efeitos Sonoros (Moedas)</strong>
+              <p class="muted">Som de moedas ao acertar e concluir fases</p>
+            </div>
+            <select id="select-sfx">
+              <option value="on" selected>🔊 Ativado</option>
+              <option value="off">🔇 Silencioso</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Conta na Nuvem (Supabase) -->
+        <div class="card cloud-card" id="cloud-sync-card">
+          <strong style="display:block;margin-bottom:4px;">☁️ Conta na Nuvem (Supabase)</strong>
+          <p class="muted" id="cloud-subtitle" style="margin-bottom:12px;">Salve suas estrelas, fases e medalhas automaticamente na nuvem.</p>
+
+          <div id="cloud-not-configured" class="cloud-notice hidden">
+            ⚙️ Pronto para conectar! Assim que você preencher <code>js/supabase-config.js</code> com a URL e a chave do seu projeto Supabase, o login aparecerá aqui.
+          </div>
+
+          <div id="cloud-logged-out" class="hidden">
+            <input type="email" id="cloud-email" class="writing-input" style="padding:10px 12px;font-size:0.9rem;margin-bottom:8px;" placeholder="Seu e-mail..." autocomplete="email" />
+            <input type="password" id="cloud-password" class="writing-input" style="padding:10px 12px;font-size:0.9rem;margin-bottom:10px;" placeholder="Sua senha (mín. 6 caracteres)..." autocomplete="current-password" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="btn-primary" id="btn-cloud-signin">Entrar</button>
+              <button class="btn-secondary" id="btn-cloud-signup">Criar conta</button>
+            </div>
+          </div>
+
+          <div id="cloud-logged-in" class="hidden">
+            <div class="cloud-user-pill">
+              <span id="cloud-user-email">usuario@email.com</span>
+              <span class="cloud-badge-ok">Conectado</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
+              <button class="btn-primary" id="btn-cloud-sync">☁️ Sincronizar agora</button>
+              <button class="btn-secondary" id="btn-cloud-signout">Sair</button>
+            </div>
+          </div>
+
+          <p id="cloud-msg" class="muted" style="margin-top:8px;text-align:center;"></p>
         </div>
 
         <!-- Atualização manual segura (limpa cache de arquivos sem apagar progresso) -->
@@ -309,7 +352,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v10.4</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v11.0</p>
       </section>
     </main>
 
@@ -349,10 +392,13 @@
     <div class="lesson-footer" id="lesson-footer"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=10.4"></script>
-  <script src="/js/storage.js?v=10.4"></script>
-  <script src="/js/speech.js?v=10.4"></script>
-  <script src="/js/app.js?v=10.4"></script>
+  <script src="/js/levels-meta.js?v=11.0"></script>
+  <script src="/js/supabase-config.js?v=11.0"></script>
+  <script src="/js/cloud.js?v=11.0"></script>
+  <script src="/js/storage.js?v=11.0"></script>
+  <script src="/js/sfx.js?v=11.0"></script>
+  <script src="/js/speech.js?v=11.0"></script>
+  <script src="/js/app.js?v=11.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);

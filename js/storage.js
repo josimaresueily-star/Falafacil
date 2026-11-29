@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '10.4';
+const CURRENT_DATA_VERSION = '11.0';
 
 const DEFAULT_STATE = {
   streak: 0,
@@ -12,7 +12,8 @@ const DEFAULT_STATE = {
   accent: 'en-US',
   voiceGender: 'female',
   rate: 0.95,
-  completedLessons: {},     // { lessonId: stars (1-3) }
+  sfxEnabled: true,
+  completedLessons: {},     // { lessonId: stars (0-5, 1 por fase concluída) }
   completedCheckpoints: {}, // { levelNum: bestPct }
   frequentErrors: [],       // array of { en, pt, tip, category, level }
   favorites: [],            // array of English phrases
@@ -36,9 +37,12 @@ window.AppStorage = {
     }
   },
 
-  save(state) {
+  save(state, skipCloud = false) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!skipCloud && window.AppCloud && typeof window.AppCloud.scheduleAutoPush === 'function') {
+        window.AppCloud.scheduleAutoPush(state);
+      }
     } catch (e) {
       console.warn('Erro ao salvar estado:', e);
     }
