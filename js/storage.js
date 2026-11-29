@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '11.0';
+const CURRENT_DATA_VERSION = '11.1';
 
 const DEFAULT_STATE = {
   streak: 0,
@@ -13,6 +13,7 @@ const DEFAULT_STATE = {
   voiceGender: 'female',
   rate: 0.95,
   sfxEnabled: true,
+  userName: '',
   completedLessons: {},     // { lessonId: stars (0-5, 1 por fase concluída) }
   completedCheckpoints: {}, // { levelNum: bestPct }
   frequentErrors: [],       // array of { en, pt, tip, category, level }

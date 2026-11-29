@@ -1,11 +1,52 @@
-// FalaFácil v11.0 — Efeitos Sonoros de Moedas e Máquina de Cassino (100% Offline via Web Audio API)
+// FalaFácil v11.1 — Efeitos Sonoros Modernos: Marimba & Sino (100% Offline via Web Audio API)
 (function () {
   let ctx = null;
+  let masterOut = null;
+  let reverbSend = null;
 
-  function getCtx() {
+  function ensureAudio() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
-    if (!ctx) ctx = new AudioCtx();
+    if (!ctx) {
+      ctx = new AudioCtx();
+
+      // Compressor suave para evitar distorção em alto-falantes de celular
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.16;
+
+      // Filtro suave para eliminar agudos estridentes
+      const warmth = ctx.createBiquadFilter();
+      warmth.type = 'lowpass';
+      warmth.frequency.value = 4800;
+      warmth.Q.value = 0.6;
+
+      // Reverb/eco de sala bem sutil (feedback delay filtrado)
+      const delay = ctx.createDelay(0.4);
+      delay.delayTime.value = 0.11;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.22;
+      const wetFilter = ctx.createBiquadFilter();
+      wetFilter.type = 'lowpass';
+      wetFilter.frequency.value = 2200;
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = 0.24;
+
+      delay.connect(wetFilter);
+      wetFilter.connect(fb);
+      fb.connect(delay);
+      wetFilter.connect(wetGain);
+      wetGain.connect(comp);
+
+      warmth.connect(comp);
+      comp.connect(ctx.destination);
+
+      masterOut = warmth;
+      reverbSend = delay;
+    }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
@@ -21,105 +62,130 @@
     }
   }
 
-  // Sintetiza um toque metálico de moeda / sino de caça-níquel
-  function scheduleMetallicCoin(audioCtx, startTime, baseFreq, volume = 0.22, dur = 0.26) {
-    const osc1 = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+  // Nota quente de Marimba (fundamental pura + ataque amadeirado curto)
+  function playMarimbaNote(c, time, freq, vol = 0.24, dur = 0.28) {
+    const fund = c.createOscillator();
+    const over = c.createOscillator();
+    const gFund = c.createGain();
+    const gOver = c.createGain();
+
+    fund.type = 'sine';
+    over.type = 'sine';
+    fund.frequency.setValueAtTime(freq, time);
+    over.frequency.setValueAtTime(freq * 4, time); // harmônico de barra de marimba
+
+    gFund.gain.setValueAtTime(0.0001, time);
+    gFund.gain.exponentialRampToValueAtTime(vol, time + 0.007);
+    gFund.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+    gOver.gain.setValueAtTime(0.0001, time);
+    gOver.gain.exponentialRampToValueAtTime(vol * 0.22, time + 0.004);
+    gOver.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+
+    fund.connect(gFund);
+    over.connect(gOver);
+    gFund.connect(masterOut);
+    gFund.connect(reverbSend);
+    gOver.connect(masterOut);
+
+    fund.start(time);
+    over.start(time);
+    fund.stop(time + dur + 0.03);
+    over.stop(time + 0.06);
+  }
+
+  // Sino cristalino suave para brilho final
+  function playSoftBell(c, time, freq, vol = 0.14, dur = 0.55) {
+    const osc1 = c.createOscillator();
+    const osc2 = c.createOscillator();
+    const g1 = c.createGain();
+    const g2 = c.createGain();
 
     osc1.type = 'sine';
     osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, time);
+    osc2.frequency.setValueAtTime(freq * 2, time);
 
-    osc1.frequency.setValueAtTime(baseFreq, startTime);
-    osc2.frequency.setValueAtTime(baseFreq * 2.02, startTime); // brilho metálico
+    g1.gain.setValueAtTime(0.0001, time);
+    g1.gain.exponentialRampToValueAtTime(vol, time + 0.01);
+    g1.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+    g2.gain.setValueAtTime(0.0001, time);
+    g2.gain.exponentialRampToValueAtTime(vol * 0.25, time + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.55);
 
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(audioCtx.destination);
+    osc1.connect(g1);
+    osc2.connect(g2);
+    g1.connect(masterOut);
+    g1.connect(reverbSend);
+    g2.connect(masterOut);
 
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + dur + 0.02);
-    osc2.stop(startTime + dur + 0.02);
+    osc1.start(time);
+    osc2.start(time);
+    osc1.stop(time + dur + 0.03);
+    osc2.stop(time + dur * 0.6);
   }
 
   window.AppSfx = {
-    // Som de moeda / cassino a cada resposta correta
+    // Resposta correta: toque limpo e moderno de Marimba + Sino (G5 -> C6)
     playCoin() {
       if (!isEnabled()) return;
-      const c = getCtx();
+      const c = ensureAudio();
       if (!c) return;
       const now = c.currentTime + 0.01;
-      // Clássico "plim-PLIM!" metálico de moeda (B5 -> E6)
-      scheduleMetallicCoin(c, now, 987.77, 0.22, 0.14);
-      scheduleMetallicCoin(c, now + 0.075, 1318.51, 0.26, 0.30);
+      playMarimbaNote(c, now, 783.99, 0.22, 0.22);        // G5
+      playMarimbaNote(c, now + 0.085, 1046.50, 0.24, 0.34); // C6
+      playSoftBell(c, now + 0.085, 1046.50, 0.10, 0.42);
     },
 
-    // Cascata de várias moedas ao finalizar qualquer uma das 5 fases
+    // Fim de cada fase (1 a 4) ou Treino Rápido: arpejo ascendente de Marimba & Sino
     playCoinShower() {
       if (!isEnabled()) return;
-      const c = getCtx();
+      const c = ensureAudio();
       if (!c) return;
       const now = c.currentTime + 0.02;
-
-      // Arpejo alegre de máquina de cassino (C5 -> E5 -> G5 -> C6)
-      const fanfare = [523.25, 659.25, 783.99, 1046.50];
-      fanfare.forEach((freq, i) => {
-        scheduleMetallicCoin(c, now + i * 0.09, freq, 0.18, 0.26);
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.09;
+        playMarimbaNote(c, t, freq, 0.20 + i * 0.015, 0.36);
+        if (i >= 2) {
+          playSoftBell(c, t, freq * 2, 0.08, 0.55);
+        }
       });
-
-      // Chuva de 14 moedas metálicas caindo na bandeja
-      const coinFreqs = [1760, 2093, 1975, 2349, 2637, 2217, 2489, 2793, 2093, 2637, 2960, 2349, 2637, 3136];
-      coinFreqs.forEach((freq, i) => {
-        const t = now + 0.14 + i * 0.072 + (i % 3) * 0.012;
-        const vol = 0.16 + (i % 2) * 0.05;
-        scheduleMetallicCoin(c, t, freq, vol, 0.19);
-      });
+      // Brilho harmônico suave no final
+      playSoftBell(c, now + 0.34, 1567.98, 0.09, 0.65); // G6 suave
     },
 
-    // Jackpot especial ao completar todas as 5 estrelas do cenário ou passar no Checkpoint
+    // Cenário completo (5/5 estrelas) ou Checkpoint aprovado: fanfarra completa Marimba & Sino
     playJackpot() {
       if (!isEnabled()) return;
-      const c = getCtx();
+      const c = ensureAudio();
       if (!c) return;
       const now = c.currentTime + 0.02;
-
-      const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51];
-      melody.forEach((freq, i) => {
-        scheduleMetallicCoin(c, now + i * 0.085, freq, 0.20, 0.30);
+      const seq = [
+        { f: 523.25, t: 0.00, v: 0.20 }, // C5
+        { f: 659.25, t: 0.08, v: 0.21 }, // E5
+        { f: 783.99, t: 0.16, v: 0.22 }, // G5
+        { f: 1046.50, t: 0.25, v: 0.25 }, // C6
+        { f: 1318.51, t: 0.36, v: 0.24 }  // E6
+      ];
+      seq.forEach((n) => {
+        playMarimbaNote(c, now + n.t, n.f, n.v, 0.44);
       });
-
-      // Cascata longa de 22 moedas de cassino
-      const pool = [1975, 2093, 2349, 2637, 2793, 3136, 2489, 2217];
-      for (let i = 0; i < 22; i++) {
-        const freq = pool[(i * 3) % pool.length];
-        const t = now + 0.16 + i * 0.062;
-        scheduleMetallicCoin(c, t, freq, 0.17, 0.20);
-      }
+      // Acorde luminoso de sino no fechamento
+      playSoftBell(c, now + 0.36, 1046.50, 0.12, 0.85);
+      playSoftBell(c, now + 0.40, 1318.51, 0.11, 0.85);
+      playSoftBell(c, now + 0.44, 1567.98, 0.10, 0.90);
     },
 
-    // Som suave para erro
+    // Erro: toque amadeirado suave e discreto
     playError() {
       if (!isEnabled()) return;
-      const c = getCtx();
+      const c = ensureAudio();
       if (!c) return;
       const now = c.currentTime + 0.01;
-      const osc = c.createOscillator();
-      const gain = c.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(240, now);
-      osc.frequency.exponentialRampToValueAtTime(165, now + 0.18);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
-      osc.connect(gain);
-      gain.connect(c.destination);
-      osc.start(now);
-      osc.stop(now + 0.22);
+      playMarimbaNote(c, now, 261.63, 0.16, 0.16);       // C4
+      playMarimbaNote(c, now + 0.09, 220.00, 0.15, 0.22); // A3
     }
   };
 })();

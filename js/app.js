@@ -16,6 +16,8 @@
   let handsFreeTimer = null;
   let quickListenAnswer = null;
   let hideDialoguePt = false;
+  let authBubbleDismissed = false;
+  let homeAuthMode = 'signup';
 
   // Estado da Lição ou Checkpoint Ativo
   let lesson = null;
@@ -61,7 +63,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=11.0`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=11.1`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -87,6 +89,7 @@
 
     bindNavigation();
     bindModuleTabs();
+    bindHomeAuthBubble();
     bindPractice();
     bindPhrasebook();
     bindSettings();
@@ -124,6 +127,8 @@
       window.AppCloud.syncNow(state)
         .then((merged) => {
           state = merged;
+          const resolvedName = window.AppCloud.getUserName(state);
+          if (resolvedName && !state.userName) state.userName = resolvedName;
           window.AppStorage.save(state, true);
           renderTopBar();
           renderTrail();
@@ -378,6 +383,136 @@
     });
   }
 
+  function renderHomeAuthAndGreeting() {
+    const bubble = document.getElementById('home-auth-bubble');
+    const greeting = document.getElementById('home-greeting');
+    const isConfigured = window.AppCloud && window.AppCloud.isConfigured();
+    const user = isConfigured ? window.AppCloud.getUser() : null;
+
+    if (bubble) {
+      if (isConfigured && !user && !authBubbleDismissed) {
+        bubble.classList.remove('hidden');
+      } else {
+        bubble.classList.add('hidden');
+      }
+    }
+
+    if (greeting) {
+      const displayName = window.AppCloud ? window.AppCloud.getUserName(state) : (state.userName || '');
+      if (displayName) {
+        greeting.classList.remove('hidden');
+        greeting.innerHTML = `
+          <span>👋 Olá, ${displayName}!</span>
+          ${user ? '<span class="home-greeting-cloud">☁️ Salvo na nuvem</span>' : ''}
+        `;
+      } else if (user) {
+        greeting.classList.remove('hidden');
+        greeting.innerHTML = `
+          <span>👋 Olá!</span>
+          <span class="home-greeting-cloud">☁️ Salvo na nuvem</span>
+        `;
+      } else {
+        greeting.classList.add('hidden');
+      }
+    }
+  }
+
+  function bindHomeAuthBubble() {
+    const tabs = document.querySelectorAll('.home-auth-tab');
+    const nameInput = document.getElementById('home-auth-name');
+    const emailInput = document.getElementById('home-auth-email');
+    const passInput = document.getElementById('home-auth-password');
+    const submitBtn = document.getElementById('btn-home-auth-submit');
+    const skipBtn = document.getElementById('btn-home-auth-skip');
+    const msgEl = document.getElementById('home-auth-msg');
+
+    function updateModeUI() {
+      tabs.forEach((t) => t.classList.toggle('active', t.dataset.authMode === homeAuthMode));
+      if (nameInput) nameInput.classList.toggle('hidden', homeAuthMode !== 'signup');
+      if (passInput) {
+        passInput.placeholder = homeAuthMode === 'signup'
+          ? 'Crie uma senha (mín. 6 caracteres)...'
+          : 'Sua senha...';
+      }
+      if (submitBtn) {
+        submitBtn.textContent = homeAuthMode === 'signup'
+          ? 'Criar conta e salvar'
+          : 'Entrar na minha conta';
+      }
+      if (msgEl) msgEl.textContent = '';
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        homeAuthMode = tab.dataset.authMode;
+        updateModeUI();
+      });
+    });
+
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        authBubbleDismissed = true;
+        renderHomeAuthAndGreeting();
+      });
+    }
+
+    async function submitHomeAuth() {
+      const name = nameInput ? (nameInput.value || '').trim() : '';
+      const email = emailInput ? (emailInput.value || '').trim() : '';
+      const pass = passInput ? (passInput.value || '') : '';
+
+      if (homeAuthMode === 'signup' && !name) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = 'Digite seu nome para aparecer no aplicativo.';
+        return;
+      }
+      if (!email || pass.length < 6) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = 'Informe um e-mail válido e senha de pelo menos 6 caracteres.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      msgEl.style.color = '#fde68a';
+      msgEl.textContent = homeAuthMode === 'signup' ? 'Criando sua conta...' : 'Entrando...';
+
+      try {
+        if (homeAuthMode === 'signup') {
+          await window.AppCloud.signUp(email, pass, name);
+          state.userName = name;
+        } else {
+          await window.AppCloud.signIn(email, pass);
+        }
+
+        if (passInput) passInput.value = '';
+        msgEl.textContent = 'Sincronizando seu progresso...';
+        state = await window.AppCloud.syncNow(state);
+        const resolvedName = window.AppCloud.getUserName(state);
+        if (resolvedName) state.userName = resolvedName;
+        window.AppStorage.save(state, true);
+
+        sfxShower();
+        showToast(state.userName ? `🎉 Bem-vindo(a), ${state.userName}!` : '✅ Conta conectada na nuvem!');
+        renderTopBar();
+        renderTrail();
+        renderSettings();
+      } catch (err) {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = '❌ ' + (err.message || 'Erro ao conectar.');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    if (submitBtn) submitBtn.addEventListener('click', submitHomeAuth);
+    if (passInput) {
+      passInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitHomeAuth();
+      });
+    }
+    updateModeUI();
+  }
+
   function renderLevelTabs() {
     const mod = window.MODULES_META.find((m) => m.id === currentModule) || window.MODULES_META[0];
     const container = document.getElementById('level-tabs');
@@ -401,6 +536,7 @@
   }
 
   function renderTrail() {
+    renderHomeAuthAndGreeting();
     renderLevelTabs();
     document.getElementById('level-subtitle').textContent = window.LEVELS_META[currentLevel];
     const container = document.getElementById('trail-container');
@@ -831,7 +967,7 @@
     const footer = document.getElementById('lesson-footer');
     body.innerHTML = `
       <div class="phase-complete-screen">
-        <div class="phase-coin-burst">🪙✨</div>
+        <div class="phase-big-star">⭐</div>
         <span class="method-badge">${info.emoji} Fase ${completedStep} de 5 concluída!</span>
         <h2 style="margin-top:6px;">${info.title}</h2>
         <div class="phase-stars-row">${starsHtml}</div>
@@ -1683,8 +1819,7 @@
 
     body.innerHTML = `
       <div class="complete-screen">
-        <div class="phase-coin-burst">🎰🪙🏆</div>
-        <div style="font-size:2.6rem;">${currentScenario.emoji}</div>
+        <div class="phase-big-star">⭐</div>
         <h2 style="margin-top:8px;">Cenário Dominado!</h2>
         <p class="muted" style="margin-top:4px;">${currentScenario.title} (${currentScenario.phrases.length} frases)</p>
         <div class="phase-stars-row"><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span class="star-new">⭐</span></div>
@@ -2168,12 +2303,19 @@
 
     // CONTA NA NUVEM (SUPABASE)
     const cloudMsg = document.getElementById('cloud-msg');
+    const cloudName = document.getElementById('cloud-name');
     const cloudEmail = document.getElementById('cloud-email');
     const cloudPass = document.getElementById('cloud-password');
 
     async function handleCloudAuth(mode) {
+      const name = cloudName ? (cloudName.value || '').trim() : '';
       const email = (cloudEmail.value || '').trim();
       const pass = cloudPass.value || '';
+      if (mode === 'signup' && !name) {
+        cloudMsg.style.color = '#fca5a5';
+        cloudMsg.textContent = 'Digite seu nome para aparecer no aplicativo.';
+        return;
+      }
       if (!email || pass.length < 6) {
         cloudMsg.style.color = '#fca5a5';
         cloudMsg.textContent = 'Informe um e-mail válido e senha de pelo menos 6 caracteres.';
@@ -2182,13 +2324,20 @@
       cloudMsg.style.color = '#fde68a';
       cloudMsg.textContent = mode === 'signup' ? 'Criando conta...' : 'Entrando...';
       try {
-        if (mode === 'signup') await window.AppCloud.signUp(email, pass);
-        else await window.AppCloud.signIn(email, pass);
+        if (mode === 'signup') {
+          await window.AppCloud.signUp(email, pass, name);
+          state.userName = name;
+        } else {
+          await window.AppCloud.signIn(email, pass);
+          if (name) state.userName = name;
+        }
 
         cloudPass.value = '';
         cloudMsg.style.color = '#fde68a';
         cloudMsg.textContent = 'Sincronizando seu progresso...';
         state = await window.AppCloud.syncNow(state);
+        const resolvedName = window.AppCloud.getUserName(state);
+        if (resolvedName) state.userName = resolvedName;
         window.AppStorage.save(state, true);
         sfxCoin();
         cloudMsg.style.color = '#86efac';
@@ -2200,6 +2349,26 @@
         cloudMsg.style.color = '#fca5a5';
         cloudMsg.textContent = '❌ ' + (err.message || 'Erro ao conectar.');
       }
+    }
+
+    const btnSaveProfileName = document.getElementById('btn-save-profile-name');
+    const profileNameInput = document.getElementById('cloud-profile-name');
+    if (btnSaveProfileName && profileNameInput) {
+      btnSaveProfileName.addEventListener('click', () => {
+        const newName = (profileNameInput.value || '').trim();
+        if (!newName) {
+          cloudMsg.style.color = '#fca5a5';
+          cloudMsg.textContent = 'Digite um nome antes de salvar.';
+          return;
+        }
+        state.userName = newName;
+        window.AppStorage.save(state);
+        sfxCoin();
+        cloudMsg.style.color = '#86efac';
+        cloudMsg.textContent = `✅ Nome salvo como "${newName}"!`;
+        renderTrail();
+        renderCloudPanel();
+      });
     }
 
     const btnSignIn = document.getElementById('btn-cloud-signin');
@@ -2238,8 +2407,10 @@
     if (btnSignOut) {
       btnSignOut.addEventListener('click', async () => {
         await window.AppCloud.signOut();
+        authBubbleDismissed = false;
         cloudMsg.style.color = '#fde68a';
         cloudMsg.textContent = 'Você saiu da conta. Seu progresso local continua salvo neste aparelho.';
+        renderTrail();
         renderCloudPanel();
       });
     }
@@ -2291,20 +2462,8 @@
       });
     }
 
-    // BACKUP & RESTORE
+    // BACKUP MANUAL (SOMENTE CÓDIGO)
     const backupMsg = document.getElementById('backup-msg');
-    document.getElementById('btn-export-file').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `falafacil-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      backupMsg.style.color = '#86efac';
-      backupMsg.textContent = '✅ Arquivo de backup baixado! Guarde-o no celular ou Google Drive.';
-    });
-
     document.getElementById('btn-copy-code').addEventListener('click', async () => {
       const code = window.AppStorage.exportBackupCode(state);
       try {
@@ -2330,26 +2489,6 @@
         backupMsg.style.color = '#fca5a5';
         backupMsg.textContent = '❌ Código de backup inválido.';
       }
-    });
-
-    document.getElementById('restore-file-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          state = window.AppStorage.importBackupCode(reader.result);
-          backupMsg.style.color = '#86efac';
-          backupMsg.textContent = '✅ Progresso restaurado pelo arquivo!';
-          renderTopBar();
-          renderTrail();
-          renderSettings();
-        } catch {
-          backupMsg.style.color = '#fca5a5';
-          backupMsg.textContent = '❌ Arquivo de backup inválido.';
-        }
-      };
-      reader.readAsText(file);
     });
 
     document.getElementById('btn-reset-progress').addEventListener('click', () => {
@@ -2434,7 +2573,9 @@
     const notCfg = document.getElementById('cloud-not-configured');
     const loggedOut = document.getElementById('cloud-logged-out');
     const loggedIn = document.getElementById('cloud-logged-in');
+    const nameEl = document.getElementById('cloud-user-name-display');
     const emailEl = document.getElementById('cloud-user-email');
+    const profileInput = document.getElementById('cloud-profile-name');
     if (!notCfg || !loggedOut || !loggedIn) return;
 
     if (!window.AppCloud || !window.AppCloud.isConfigured()) {
@@ -2449,7 +2590,12 @@
     if (user) {
       loggedOut.classList.add('hidden');
       loggedIn.classList.remove('hidden');
+      const displayName = window.AppCloud.getUserName(state);
+      if (nameEl) nameEl.textContent = displayName ? `👋 ${displayName}` : 'Aluno FalaFácil';
       if (emailEl) emailEl.textContent = user.email || 'Conta conectada';
+      if (profileInput && document.activeElement !== profileInput) {
+        profileInput.value = displayName;
+      }
     } else {
       loggedOut.classList.remove('hidden');
       loggedIn.classList.add('hidden');

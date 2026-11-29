@@ -121,6 +121,9 @@
       merged.lastStudyDate = localState.lastStudyDate || cloudState.lastStudyDate || null;
     }
     merged.todayMinutes = Math.max(Number(localState.todayMinutes || 0), Number(cloudState.todayMinutes || 0));
+    const localName = (localState.userName || '').trim();
+    const cloudName = (cloudState.userName || '').trim();
+    merged.userName = localName || cloudName || '';
     return merged;
   }
 
@@ -134,17 +137,31 @@
       return s && s.user ? s.user : null;
     },
 
+    getUserName(localState) {
+      const fromState = localState && localState.userName ? String(localState.userName).trim() : '';
+      if (fromState) return fromState;
+      const u = this.getUser();
+      if (u && u.user_metadata && u.user_metadata.full_name) {
+        return String(u.user_metadata.full_name).trim();
+      }
+      return '';
+    },
+
     getLastSyncText() {
       return lastSyncTime || '';
     },
 
-    async signUp(email, password) {
+    async signUp(email, password, fullName = '') {
       const cfg = getConfig();
       if (!cfg.valid) throw new Error('Supabase ainda não configurado.');
+      const payload = { email: email.trim(), password };
+      if (fullName && fullName.trim()) {
+        payload.data = { full_name: fullName.trim() };
+      }
       const resp = await fetch(`${cfg.url}/auth/v1/signup`, {
         method: 'POST',
         headers: baseHeaders(cfg.anonKey),
-        body: JSON.stringify({ email: email.trim(), password })
+        body: JSON.stringify(payload)
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {

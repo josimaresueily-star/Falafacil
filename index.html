@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=11.0" />
+  <link rel="stylesheet" href="/css/styles.css?v=11.1" />
 </head>
 <body>
   <div id="app">
@@ -37,7 +37,34 @@
     <main class="main-content">
       <!-- TAB 1: TRILHA (INÍCIO) -->
       <section id="view-home" class="view active">
+        <!-- Balão de Cadastro / Login na Tela Inicial (desaparece automaticamente após cadastrar/entrar) -->
+        <div id="home-auth-bubble" class="home-auth-bubble hidden">
+          <div class="home-auth-header">
+            <span class="home-auth-emoji">👋</span>
+            <div>
+              <strong>Salve seu progresso na nuvem</strong>
+              <p class="muted">Coloque seu nome, e-mail e senha para nunca perder suas estrelas.</p>
+            </div>
+          </div>
+
+          <div class="home-auth-tabs">
+            <button type="button" class="home-auth-tab active" data-auth-mode="signup">Criar conta</button>
+            <button type="button" class="home-auth-tab" data-auth-mode="signin">Já tenho conta</button>
+          </div>
+
+          <div class="home-auth-fields">
+            <input type="text" id="home-auth-name" class="writing-input home-auth-input" placeholder="Seu nome (como quer ser chamado)..." autocomplete="name" />
+            <input type="email" id="home-auth-email" class="writing-input home-auth-input" placeholder="Seu e-mail..." autocomplete="email" />
+            <input type="password" id="home-auth-password" class="writing-input home-auth-input" placeholder="Crie uma senha (mín. 6 caracteres)..." autocomplete="new-password" />
+          </div>
+
+          <button type="button" class="btn-bubble-start" id="btn-home-auth-submit" style="margin-top:4px;">Criar conta e salvar</button>
+          <p id="home-auth-msg" class="muted" style="margin-top:8px;text-align:center;"></p>
+          <button type="button" class="btn-text-small" id="btn-home-auth-skip" style="margin-top:6px;margin-bottom:0;">Agora não, estudar sem conta</button>
+        </div>
+
         <div class="hero-status hero-card">
+          <div id="home-greeting" class="home-greeting hidden"></div>
           <button class="btn-quick-workout" id="btn-quick-workout">⚡ Treino Rápido (3 min)</button>
 
           <!-- 3 Módulos: Iniciante / Intermediário / Avançado -->
@@ -267,8 +294,8 @@
 
           <div class="setting-item">
             <div>
-              <strong>🪙 Efeitos Sonoros (Moedas)</strong>
-              <p class="muted">Som de moedas ao acertar e concluir fases</p>
+              <strong>🎵 Efeitos Sonoros (Marimba & Sino)</strong>
+              <p class="muted">Toque suave ao acertar e concluir fases</p>
             </div>
             <select id="select-sfx">
               <option value="on" selected>🔊 Ativado</option>
@@ -287,6 +314,7 @@
           </div>
 
           <div id="cloud-logged-out" class="hidden">
+            <input type="text" id="cloud-name" class="writing-input" style="padding:10px 12px;font-size:0.9rem;margin-bottom:8px;" placeholder="Seu nome (opcional ao entrar)..." autocomplete="name" />
             <input type="email" id="cloud-email" class="writing-input" style="padding:10px 12px;font-size:0.9rem;margin-bottom:8px;" placeholder="Seu e-mail..." autocomplete="email" />
             <input type="password" id="cloud-password" class="writing-input" style="padding:10px 12px;font-size:0.9rem;margin-bottom:10px;" placeholder="Sua senha (mín. 6 caracteres)..." autocomplete="current-password" />
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -297,8 +325,15 @@
 
           <div id="cloud-logged-in" class="hidden">
             <div class="cloud-user-pill">
-              <span id="cloud-user-email">usuario@email.com</span>
+              <div>
+                <div id="cloud-user-name-display" style="font-size:0.92rem;color:#fff;"></div>
+                <div id="cloud-user-email" class="muted" style="font-size:0.78rem;">usuario@email.com</div>
+              </div>
               <span class="cloud-badge-ok">Conectado</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <input type="text" id="cloud-profile-name" class="writing-input" style="padding:8px 12px;font-size:0.85rem;" placeholder="Seu nome no app..." />
+              <button class="btn-secondary" id="btn-save-profile-name" style="padding:8px 14px;white-space:nowrap;">Salvar nome</button>
             </div>
             <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
               <button class="btn-primary" id="btn-cloud-sync">☁️ Sincronizar agora</button>
@@ -317,22 +352,15 @@
           <p id="update-msg" class="muted" style="margin-top:6px;text-align:center;"></p>
         </div>
 
-        <!-- Backup & Recuperação (proteção contra limpeza do histórico do Google/Chrome) -->
+        <!-- Backup Manual por Código -->
         <div class="card">
-          <strong style="display:block;margin-bottom:4px;">💾 Backup do Progresso</strong>
-          <p class="muted" style="margin-bottom:12px;">Salve seu progresso para não perder nada se apagar o histórico do navegador ou trocar de celular.</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-            <button class="btn-secondary" id="btn-export-file">⬇️ Baixar arquivo</button>
-            <button class="btn-secondary" id="btn-copy-code">📋 Copiar código</button>
-          </div>
+          <strong style="display:block;margin-bottom:4px;">💾 Backup Manual (Código)</strong>
+          <p class="muted" style="margin-bottom:12px;">Copie seu código para guardar no WhatsApp ou notas e restaure quando precisar.</p>
+          <button class="btn-secondary" id="btn-copy-code" style="width:100%;margin-bottom:10px;">📋 Copiar código de backup</button>
           <div style="display:flex;gap:8px;">
             <input type="text" id="restore-code-input" class="writing-input" style="padding:10px 12px;font-size:0.85rem;" placeholder="Cole seu código de backup aqui..." />
             <button class="btn-primary" id="btn-restore-code" style="white-space:nowrap;">Restaurar</button>
           </div>
-          <label class="btn-text-small" style="margin-top:10px;text-align:center;color:#93c5fd;cursor:pointer;">
-            📂 Ou importar arquivo .json de backup
-            <input type="file" id="restore-file-input" accept=".json,application/json" style="display:none;" />
-          </label>
           <p id="backup-msg" class="muted" style="margin-top:6px;text-align:center;"></p>
         </div>
 
@@ -352,7 +380,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v11.0</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v11.1</p>
       </section>
     </main>
 
@@ -392,13 +420,13 @@
     <div class="lesson-footer" id="lesson-footer"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=11.0"></script>
-  <script src="/js/supabase-config.js?v=11.0"></script>
-  <script src="/js/cloud.js?v=11.0"></script>
-  <script src="/js/storage.js?v=11.0"></script>
-  <script src="/js/sfx.js?v=11.0"></script>
-  <script src="/js/speech.js?v=11.0"></script>
-  <script src="/js/app.js?v=11.0"></script>
+  <script src="/js/levels-meta.js?v=11.1"></script>
+  <script src="/js/supabase-config.js?v=11.1"></script>
+  <script src="/js/cloud.js?v=11.1"></script>
+  <script src="/js/storage.js?v=11.1"></script>
+  <script src="/js/sfx.js?v=11.1"></script>
+  <script src="/js/speech.js?v=11.1"></script>
+  <script src="/js/app.js?v=11.1"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
