@@ -43,6 +43,403 @@
     if (window.AppSfx) window.AppSfx.playError();
   }
 
+  // ==================== CARTÃO COMPARTILHÁVEL EMBUTIDO (CANVAS PNG + WEB SHARE) ====================
+  function drawCardRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function buildShareCardCanvas(opts) {
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0b0e14');
+    bg.addColorStop(0.55, '#131a29');
+    bg.addColorStop(1, '#0d1118');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W / 2, 420, 40, W / 2, 420, 420);
+    glow.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
+    glow.addColorStop(0.55, 'rgba(59, 130, 246, 0.12)');
+    glow.addColorStop(1, 'rgba(13, 15, 18, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    drawCardRoundedRect(ctx, 44, 44, W - 88, H - 88, 48);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.40)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    drawCardRoundedRect(ctx, W / 2 - 270, 96, 540, 66, 33);
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = 'bold 28px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('FALAFÁCIL  •  INGLÊS NA PRÁTICA', W / 2, 130);
+
+    const cx = W / 2;
+    const cy = 405;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 176, 0, Math.PI * 2);
+    ctx.fillStyle = '#171d2b';
+    ctx.fill();
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#facc15';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 152, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+    ctx.stroke();
+
+    ctx.font = '148px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(opts.medalIcon || '🏆', cx, cy + 10);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 30px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(opts.badgeLabel || 'CHECKPOINT DESBLOQUEADO!', cx, 642);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 58px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(opts.headline || 'Medalha Conquistada', cx, 718);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 32px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText((opts.subtitle || '').slice(0, 44), cx, 780);
+
+    drawCardRoundedRect(ctx, 110, 842, W - 220, 98, 28);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const studentName = (opts.userName || '').trim() || 'Aluno FalaFácil';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 40px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(`👤 ${studentName}`, cx, 892);
+
+    const stats = [
+      { label: opts.stat1Label || 'PRECISÃO', value: opts.stat1Value || '100%', color: '#4ade80' },
+      { label: 'OFENSIVA', value: `🔥 ${opts.streak || 0}d`, color: '#fb923c' },
+      { label: 'ESTRELAS', value: `⭐ ${opts.totalStars || 0}`, color: '#facc15' }
+    ];
+    const boxW = 266;
+    const gap = 31;
+    const startX = (W - (boxW * 3 + gap * 2)) / 2;
+    stats.forEach((st, i) => {
+      const bx = startX + i * (boxW + gap);
+      const by = 980;
+      drawCardRoundedRect(ctx, bx, by, boxW, 155, 26);
+      ctx.fillStyle = '#151b27';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = st.color;
+      ctx.font = '900 46px system-ui, -apple-system, Segoe UI, sans-serif';
+      ctx.fillText(st.value, bx + boxW / 2, by + 64);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 22px system-ui, -apple-system, Segoe UI, sans-serif';
+      ctx.fillText(st.label, bx + boxW / 2, by + 118);
+    });
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 28px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText('Praticando conversação em inglês todos os dias 🚀', cx, 1222);
+
+    return canvas;
+  }
+
+  function openAchievementShareCard(opts) {
+    const modal = document.getElementById('share-modal');
+    const imgEl = document.getElementById('share-card-preview');
+    const statusEl = document.getElementById('share-card-status');
+    const btnShare = document.getElementById('btn-share-native');
+    const btnDownload = document.getElementById('btn-share-download');
+    const btnClose = document.getElementById('btn-close-share');
+    if (!modal || !imgEl) return;
+
+    const canvas = buildShareCardCanvas(opts);
+    const dataUrl = canvas.toDataURL('image/png');
+    imgEl.src = dataUrl;
+    if (statusEl) statusEl.textContent = '';
+    modal.classList.remove('hidden');
+
+    const fileName = `falafacil-conquista-${opts.levelNum || 'progresso'}.png`;
+
+    btnDownload.onclick = () => {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (statusEl) {
+        statusEl.style.color = '#86efac';
+        statusEl.textContent = '✅ Imagem PNG salva no aparelho!';
+      }
+    };
+
+    btnShare.onclick = async () => {
+      const shareText = opts.shareText || `🏆 Conquista no FalaFácil! ⭐ ${opts.totalStars || 0} estrelas • 🔥 ${opts.streak || 0} dias seguidos!`;
+      try {
+        const blob = await new Promise((resolve) => {
+          if (canvas.toBlob) canvas.toBlob(resolve, 'image/png');
+          else resolve(null);
+        });
+        if (blob && typeof File === 'function') {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'Conquista no FalaFácil', text: shareText, files: [file] });
+            if (statusEl) {
+              statusEl.style.color = '#86efac';
+              statusEl.textContent = '✅ Cartão compartilhado!';
+            }
+            return;
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({ title: 'Conquista no FalaFácil', text: shareText });
+          if (statusEl) {
+            statusEl.style.color = '#86efac';
+            statusEl.textContent = '✅ Compartilhado! Toque em Baixar PNG se quiser enviar a imagem.';
+          }
+          return;
+        }
+        btnDownload.click();
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        btnDownload.click();
+      }
+    };
+
+    btnClose.onclick = () => modal.classList.add('hidden');
+  }
+
+  function openProgressOrLatestMedalCard() {
+    let bestLvl = null;
+    let bestScore = 0;
+    for (let lvl = window.TOTAL_LEVELS; lvl >= 1; lvl--) {
+      const sc = (state.completedCheckpoints && state.completedCheckpoints[lvl]) || 0;
+      if (sc >= 75) {
+        bestLvl = lvl;
+        bestScore = sc;
+        break;
+      }
+    }
+    const userName = window.AppCloud ? window.AppCloud.getUserName(state) : state.userName;
+    const totalStars = window.AppStorage.getTotalStars(state);
+    if (bestLvl) {
+      const m = window.MEDALS_META[bestLvl];
+      openAchievementShareCard({
+        medalIcon: m.icon,
+        badgeLabel: 'CHECKPOINT DESBLOQUEADO!',
+        headline: `Medalha ${m.name}`,
+        subtitle: `Nível ${bestLvl} — ${window.LEVELS_META[bestLvl] || ''}`,
+        stat1Label: 'PRECISÃO',
+        stat1Value: `${bestScore}%`,
+        levelNum: bestLvl,
+        streak: state.streak,
+        totalStars,
+        userName,
+        shareText: `🏆 Desbloqueei a medalha ${m.name} (Nível ${bestLvl}) com ${bestScore}% de acerto no FalaFácil! 🔥`
+      });
+    } else {
+      const completed = Object.values(state.completedLessons || {}).filter((v) => v >= 5).length;
+      openAchievementShareCard({
+        medalIcon: '🚀',
+        badgeLabel: 'MEU PROGRESSO NO INGLÊS',
+        headline: 'FalaFácil na Prática',
+        subtitle: `${completed} de ${window.TOTAL_SCENARIOS} cenários dominados`,
+        stat1Label: 'CENÁRIOS',
+        stat1Value: `${completed}/${window.TOTAL_SCENARIOS}`,
+        levelNum: 'progresso',
+        streak: state.streak,
+        totalStars,
+        userName,
+        shareText: `🚀 Já conquistei ⭐ ${totalStars} estrelas e 🔥 ${state.streak} dias seguidos estudando inglês no FalaFácil!`
+      });
+    }
+  }
+
+  // ==================== NOTIFICAÇÕES DIÁRIAS EMBUTIDAS ====================
+  function notifUrlBase64ToUint8(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  async function fireDeviceNotification(title, body) {
+    if (!('Notification' in window)) return { ok: false, reason: 'Este navegador não suporta notificações.' };
+    if (Notification.permission !== 'granted') return { ok: false, reason: 'Permissão de notificação ainda não autorizada.' };
+
+    const opts = {
+      body,
+      icon: '/assets/icon-192.png',
+      badge: '/assets/icon-192.png',
+      vibrate: [140, 60, 140],
+      tag: 'falafacil-daily-reminder',
+      renotify: true,
+      data: { url: '/' }
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
+          return { ok: true };
+        }
+      }
+    } catch {}
+
+    try {
+      new Notification(title, opts);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: 'Ative as notificações do FalaFácil nas configurações do Android.' };
+    }
+  }
+
+  async function requestAndSyncNotifications(silentIfDenied = false) {
+    if (!('Notification' in window)) return { ok: false, perm: 'unsupported' };
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      try {
+        perm = await Notification.requestPermission();
+      } catch {
+        perm = 'denied';
+      }
+    }
+    if (perm !== 'granted') {
+      if (!silentIfDenied) showToast('⚠️ Permissão de notificação bloqueada nas configurações do Android.');
+      return { ok: false, perm };
+    }
+
+    // Salva preferências no Supabase se logado
+    if (window.AppCloud && window.AppCloud.isConfigured() && window.AppCloud.getUser()) {
+      let subJson = null;
+      const vapid = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.vapidPublicKey || '').trim();
+      if (state.notifEnabled !== false && vapid && 'serviceWorker' in navigator && 'PushManager' in window) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: notifUrlBase64ToUint8(vapid)
+            });
+          }
+          subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+        } catch {}
+      }
+      await window.AppCloud.savePushPreferences({
+        enabled: state.notifEnabled !== false,
+        times: Array.isArray(state.notifTimes) ? state.notifTimes : ['08:00', '20:00'],
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Maputo',
+        subscription_json: subJson
+      });
+    }
+    return { ok: true, perm };
+  }
+
+  function renderHomeNotifPrompt() {
+    const btn = document.getElementById('btn-home-notif-auth');
+    if (!btn) return;
+    const supported = 'Notification' in window;
+    if (state.notifEnabled !== false && supported && Notification.permission === 'default') {
+      const times = (state.notifTimes || ['08:00', '20:00']).filter(Boolean).join(' e ');
+      btn.textContent = `🔔 Toque para autorizar lembretes diários (${times})`;
+      btn.classList.remove('hidden');
+    } else {
+      btn.classList.add('hidden');
+    }
+  }
+
+  function checkDueDailyReminder() {
+    if (state.notifEnabled === false) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const today = window.AppStorage.getTodayISO();
+    if (state.lastStudyDate === today && state.todayMinutes > 0) return;
+
+    const times = Array.isArray(state.notifTimes) ? state.notifTimes.filter(Boolean) : ['08:00', '20:00'];
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    for (const t of times) {
+      const parts = String(t).split(':');
+      if (parts.length !== 2) continue;
+      const targetMins = Number(parts[0]) * 60 + Number(parts[1]);
+      const slotKey = `${today}_${t}`;
+      if (nowMins >= targetMins && nowMins <= targetMins + 90 && state.notifLastLocalShownKey !== slotKey) {
+        state.notifLastLocalShownKey = slotKey;
+        window.AppStorage.save(state, true);
+        const name = state.userName ? `${state.userName}, ` : '';
+        const msg = state.streak > 0
+          ? `${name}faltam poucos minutos para proteger sua ofensiva de 🔥 ${state.streak} dias!`
+          : `${name}reserve 5 minutos hoje para conquistar mais estrelas no FalaFácil!`;
+        fireDeviceNotification('⏰ Hora do seu inglês no FalaFácil!', msg);
+        break;
+      }
+    }
+  }
+
+  function notifyStreakBonusIfAny() {
+    if (state._lastStreakReward && state._lastStreakReward.stars > 0) {
+      const rw = state._lastStreakReward;
+      state._lastStreakReward = null;
+      setTimeout(() => {
+        showToast(`🔥 ${rw.days} dias seguidos! Você ganhou +${rw.stars} ⭐ bônus!`);
+      }, 650);
+    }
+  }
+
+  function getDueReviewScenarios() {
+    if (state.spacedReviewEnabled === false) return [];
+    return loadedScenarios.filter(
+      (s) => (state.completedLessons[s.id] || 0) >= 5 && window.AppStorage.isScenarioDueForReview(state, s.id)
+    );
+  }
+
+  function renderDueReviewsBanner() {
+    const btn = document.getElementById('btn-due-reviews');
+    if (!btn) return;
+    const due = getDueReviewScenarios();
+    if (!due.length) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    btn.textContent = due.length === 1
+      ? `🧠 1 revisão pronta hoje: ${due[0].title} • 1 min`
+      : `🧠 ${due.length} revisões prontas hoje • 1 min`;
+  }
+
+
   function rebuildLoadedData() {
     loadedScenarios = [];
     for (let lvl = 1; lvl <= window.TOTAL_LEVELS; lvl++) {
@@ -63,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=11.1`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=12.1`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -87,9 +484,17 @@
   async function init() {
     rebuildLoadedData();
 
+    const shieldRes = window.AppStorage.checkStreakShield(state);
+    if (shieldRes && shieldRes.saved) {
+      setTimeout(() => {
+        showToast(`🛡️ Seu Escudo de Ofensiva salvou sua sequência de 🔥 ${state.streak} dias!`);
+      }, 800);
+    }
+
     bindNavigation();
     bindModuleTabs();
     bindHomeAuthBubble();
+    bindRankingModal();
     bindPractice();
     bindPhrasebook();
     bindSettings();
@@ -121,6 +526,15 @@
     renderErrorsList();
     renderPhrasebook();
     renderSettings();
+
+    checkDueDailyReminder();
+    setInterval(checkDueDailyReminder, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkDueDailyReminder();
+        renderHomeNotifPrompt();
+      }
+    });
 
     // Sincroniza silenciosamente com o Supabase se já houver login ativo
     if (window.AppCloud && window.AppCloud.isConfigured() && window.AppCloud.getUser() && navigator.onLine) {
@@ -327,6 +741,18 @@
     const heroStreakEl = document.getElementById('hero-streak');
     if (heroStreakEl) heroStreakEl.textContent = state.streak;
 
+    const shieldMini = document.getElementById('shield-mini');
+    if (shieldMini) {
+      if (state.shieldEnabled === false) {
+        shieldMini.classList.add('hidden');
+      } else {
+        shieldMini.classList.remove('hidden');
+        const shields = Number(state.streakShields) || 0;
+        shieldMini.textContent = `🛡️${shields}`;
+        shieldMini.classList.toggle('empty', shields <= 0);
+      }
+    }
+
     const goal = Number(state.dailyGoal) || 15;
     const mins = Math.min(state.todayMinutes, goal);
     document.getElementById('goal-label').textContent = `${state.todayMinutes} / ${goal} min`;
@@ -367,6 +793,38 @@
     const qwBtn = document.getElementById('btn-quick-workout');
     if (qwBtn) {
       qwBtn.addEventListener('click', startQuickWorkout);
+    }
+    const dueBtn = document.getElementById('btn-due-reviews');
+    if (dueBtn) {
+      dueBtn.addEventListener('click', () => {
+        const due = getDueReviewScenarios();
+        if (due.length) startSpacedReview(due[0]);
+      });
+    }
+    const homeNotifBtn = document.getElementById('btn-home-notif-auth');
+    if (homeNotifBtn) {
+      homeNotifBtn.addEventListener('click', async () => {
+        const res = await requestAndSyncNotifications(false);
+        renderHomeNotifPrompt();
+        if (res.ok) {
+          sfxCoin();
+          await fireDeviceNotification('🔔 Lembretes ativados no FalaFácil!', 'Você receberá avisos nos horários configurados.');
+          showToast('✅ Notificações diárias autorizadas!');
+        }
+      });
+    }
+    const rankBtn = document.getElementById('btn-open-ranking');
+    if (rankBtn) {
+      rankBtn.addEventListener('click', openRankingModal);
+    }
+    const streakInfoBtn = document.getElementById('btn-streak-info');
+    if (streakInfoBtn) {
+      streakInfoBtn.addEventListener('click', () => {
+        const shields = state.shieldEnabled === false ? 'Desativado' : `${Number(state.streakShields) || 0} ativo`;
+        const nextM = window.AppStorage.getNextStreakMilestone(state.streak);
+        const left = Math.max(1, nextM.days - (Number(state.streak) || 0));
+        showToast(`🔥 ${state.streak}d • 🛡️ Escudo: ${shields} • Faltam ${left}d para +${nextM.stars}⭐`);
+      });
     }
     document.querySelectorAll('.module-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
@@ -537,6 +995,8 @@
 
   function renderTrail() {
     renderHomeAuthAndGreeting();
+    renderDueReviewsBanner();
+    renderHomeNotifPrompt();
     renderLevelTabs();
     document.getElementById('level-subtitle').textContent = window.LEVELS_META[currentLevel];
     const container = document.getElementById('trail-container');
@@ -614,9 +1074,10 @@
       if (!unlocked) {
         actionsHtml = `<button class="btn-bubble-locked">🔒 Bloqueado</button>`;
       } else if (isCompleted) {
+        const isDue = window.AppStorage.isScenarioDueForReview(state, s.id);
         actionsHtml = `
           <button class="btn-bubble-repeat">Repetir</button>
-          <button class="btn-bubble-practice" title="Ir direto para o Exercício Final">⚡ Prática</button>
+          <button class="btn-bubble-practice" data-review-mode="${isDue ? '1' : '0'}" title="${isDue ? 'Fazer revisão espaçada de 1 min' : 'Ir direto para o Exercício Final'}">${isDue ? '🔄 Revisar' : '⚡ Prática'}</button>
         `;
       } else if (isInProgress) {
         const nextPhase = stars + 1;
@@ -631,10 +1092,23 @@
         `;
       }
 
+      const revEnabled = state.spacedReviewEnabled !== false;
+      const reviewDue = isCompleted && revEnabled && window.AppStorage.isScenarioDueForReview(state, s.id);
+      const reviewMastered = isCompleted && revEnabled && window.AppStorage.isScenarioMastered(state, s.id);
+      const daysUntil = isCompleted && revEnabled && !reviewDue && !reviewMastered
+        ? window.AppStorage.getDaysUntilReview(state, s.id)
+        : null;
+      const reviewBadgeHtml = reviewDue
+        ? '<span class="review-due-badge">🔄 Revisar hoje</span>'
+        : reviewMastered
+          ? '<span class="review-mastered-badge">🧠 Fixado</span>'
+          : (daysUntil !== null ? `<span class="review-soon-badge">🧠 Revisão em ${daysUntil}d</span>` : '');
+
       card.innerHTML = `
         <div class="bubble-meta">
           ${!unlocked ? '<span>🔒</span>' : ''}
           <span>Cenário ${s.id} • ${s.phrases.length} frases</span>
+          ${reviewBadgeHtml}
         </div>
         <div class="bubble-title-row">
           ${unlocked ? `<span class="bubble-emoji">${s.emoji}</span>` : ''}
@@ -655,7 +1129,12 @@
         const restartBtn = card.querySelector('.btn-bubble-restart');
         if (restartBtn) restartBtn.addEventListener('click', () => startLesson(s, 1));
         const quickBtn = card.querySelector('.btn-bubble-practice');
-        if (quickBtn) quickBtn.addEventListener('click', () => startLesson(s, 5));
+        if (quickBtn) {
+          quickBtn.addEventListener('click', () => {
+            if (quickBtn.dataset.reviewMode === '1') startSpacedReview(s);
+            else startLesson(s, 5);
+          });
+        }
         if (isCurrent && !activeBubbleEl) activeBubbleEl = card;
       } else {
         card.querySelector('.btn-bubble-locked').addEventListener('click', () => {
@@ -827,6 +1306,7 @@
   function finishQuickWorkout() {
     const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
     state = window.AppStorage.recordStudy(state, 3);
+    notifyStreakBonusIfAny();
     sfxShower();
     document.getElementById('lesson-progress-fill').style.width = '100%';
     document.getElementById('lesson-step-label').textContent = 'Concluído!';
@@ -843,6 +1323,93 @@
     `;
     footer.innerHTML = `<button class="btn-green" id="btn-qw-close">Voltar à Trilha</button>`;
     document.getElementById('btn-qw-close').addEventListener('click', () => {
+      document.getElementById('lesson-modal').classList.add('hidden');
+      lesson = null;
+      renderTopBar();
+      renderTrail();
+      renderSettings();
+    });
+  }
+
+
+  // ==================== REVISÃO ESPAÇADA (1 MIN • 5 QUESTÕES) ====================
+  function startSpacedReview(scenario) {
+    if (!scenario || !scenario.phrases || !scenario.phrases.length) return;
+    const errorSet = new Set((state.frequentErrors || []).map((e) => e.en));
+    const priority = scenario.phrases.filter((p) => errorSet.has(p.en));
+    const rest = shuffle(scenario.phrases.filter((p) => !errorSet.has(p.en)));
+    const selected = [...shuffle(priority), ...rest].slice(0, Math.min(5, scenario.phrases.length));
+    const methods = ['listening', 'blocks', 'writing'];
+    const queue = selected.map((phrase, idx) => ({
+      phrase,
+      method: methods[idx % methods.length],
+      isReview: true,
+      isRetry: false,
+      reviewFrom: scenario.title
+    }));
+
+    lesson = {
+      mode: 'review',
+      scenario,
+      levelNum: scenario.level,
+      practiceQueue: queue,
+      subIndex: 0,
+      errors: 0,
+      totalChecks: 0,
+      builtChunks: []
+    };
+    updateLessonVoiceButton();
+    document.getElementById('lesson-modal').classList.remove('hidden');
+    renderSpacedReviewStep();
+  }
+
+  function renderSpacedReviewStep() {
+    const total = lesson.practiceQueue.length;
+    const pct = Math.round((lesson.subIndex / total) * 100);
+    document.getElementById('lesson-progress-fill').style.width = pct + '%';
+    document.getElementById('lesson-step-label').textContent = `Revisão ${lesson.subIndex + 1}/${total}`;
+
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = '';
+    footer.innerHTML = '';
+    renderPracticeTask(body, footer, 'review');
+  }
+
+  function finishSpacedReview() {
+    const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
+    const passed = accuracy >= 80;
+    const scen = lesson.scenario;
+    const res = window.AppStorage.updateScenarioReviewResult(state, scen.id, passed);
+    if (passed) {
+      window.AppStorage.addWeeklyStars(state, 1);
+      sfxShower();
+    }
+    state = window.AppStorage.recordStudy(state, 2);
+    notifyStreakBonusIfAny();
+
+    document.getElementById('lesson-progress-fill').style.width = '100%';
+    document.getElementById('lesson-step-label').textContent = passed ? 'Revisado! 🧠' : 'Reforço';
+
+    const nextText = res.mastered
+      ? '🧠 Memória de longo prazo consolidada! Cenário marcado como Fixado.'
+      : passed
+        ? `📅 Próxima revisão agendada para daqui a <strong>${res.nextDays} dias</strong>.`
+        : `🔁 Precisão abaixo de 80% — manteremos a revisão para daqui a <strong>${res.nextDays} dias</strong> (suas 5 estrelas continuam intactas!).`;
+
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = `
+      <div class="complete-screen">
+        <div class="phase-big-star">${res.mastered ? '🧠' : passed ? '⭐' : '💪'}</div>
+        <h2 style="margin-top:8px;">${passed ? 'Revisão Concluída!' : 'Continue Praticando!'}</h2>
+        <p class="muted" style="margin-top:6px;">${scen.emoji} ${scen.title} • Precisão: <strong>${accuracy}%</strong></p>
+        <p style="margin-top:12px;font-size:0.92rem;">${nextText}</p>
+        ${passed ? '<div class="phase-saved-pill">+1 ⭐ no Ranking Semanal • +2 min na meta</div>' : ''}
+      </div>
+    `;
+    footer.innerHTML = `<button class="btn-green" id="btn-rev-close">Voltar à Trilha</button>`;
+    document.getElementById('btn-rev-close').addEventListener('click', () => {
       document.getElementById('lesson-modal').classList.add('hidden');
       lesson = null;
       renderTopBar();
@@ -875,7 +1442,9 @@
       sfxJackpot();
       if (!state.completedCheckpoints) state.completedCheckpoints = {};
       state.completedCheckpoints[lvl] = Math.max(state.completedCheckpoints[lvl] || 0, accuracy);
+      window.AppStorage.addWeeklyStars(state, 2);
       state = window.AppStorage.recordStudy(state, 5);
+      notifyStreakBonusIfAny();
       const nextLvl = lvl + 1;
       if (nextLvl <= window.TOTAL_LEVELS && !window.AppStorage.isLevelDownloaded(nextLvl)) {
         downloadLevel(nextLvl, false);
@@ -897,7 +1466,33 @@
         </p>
       </div>
     `;
-    footer.innerHTML = `<button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>`;
+    const allowShare = passed && state.shareCardEnabled !== false;
+    footer.innerHTML = allowShare
+      ? `<div class="complete-actions">
+           <button class="btn-primary" id="btn-cp-share" style="width:100%;">📲 Compartilhar Conquista</button>
+           <button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>
+         </div>`
+      : `<button class="btn-green" id="btn-cp-close">Voltar à Trilha</button>`;
+
+    const shareBtn = document.getElementById('btn-cp-share');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', () => {
+        openAchievementShareCard({
+          medalIcon: medal.icon,
+          badgeLabel: 'CHECKPOINT DESBLOQUEADO!',
+          headline: `Medalha ${medal.name}`,
+          subtitle: `Nível ${lvl} — ${window.LEVELS_META[lvl] || ''}`,
+          stat1Label: 'PRECISÃO',
+          stat1Value: `${accuracy}%`,
+          levelNum: lvl,
+          streak: state.streak,
+          totalStars: window.AppStorage.getTotalStars(state),
+          userName: window.AppCloud ? window.AppCloud.getUserName(state) : state.userName,
+          shareText: `🏆 Desbloqueei a medalha ${medal.name} (Nível ${lvl}) com ${accuracy}% de acerto no FalaFácil! 🔥`
+        });
+      });
+    }
+
     document.getElementById('btn-cp-close').addEventListener('click', () => {
       document.getElementById('lesson-modal').classList.add('hidden');
       lesson = null;
@@ -939,8 +1534,11 @@
     const scen = lesson.scenario;
     const prevStars = state.completedLessons[scen.id] || 0;
     const newStars = Math.min(5, Math.max(prevStars, completedStep));
+    const gained = Math.max(0, newStars - prevStars);
     state.completedLessons[scen.id] = newStars;
+    if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
     state = window.AppStorage.recordStudy(state, 1);
+    notifyStreakBonusIfAny();
 
     renderTopBar();
     renderTrail();
@@ -1424,10 +2022,12 @@
       lesson.subIndex++;
       if (lesson.subIndex >= lesson.practiceQueue.length) {
         if (isCheckpoint === 'quick') finishQuickWorkout();
+        else if (isCheckpoint === 'review') finishSpacedReview();
         else if (isCheckpoint) finishCheckpoint();
         else finishLesson();
       } else {
         if (isCheckpoint === 'quick') renderQuickWorkoutStep();
+        else if (isCheckpoint === 'review') renderSpacedReviewStep();
         else if (isCheckpoint) renderCheckpointStep();
         else renderLessonStep();
       }
@@ -1803,8 +2403,13 @@
     const currentScenario = lesson.scenario;
     const stars = 5;
 
+    const prevStars = state.completedLessons[currentScenario.id] || 0;
+    const gained = Math.max(0, 5 - prevStars);
     state.completedLessons[currentScenario.id] = 5;
+    if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
+    window.AppStorage.scheduleScenarioReview(state, currentScenario.id);
     state = window.AppStorage.recordStudy(state, 2);
+    notifyStreakBonusIfAny();
 
     window.AppSpeech.stop();
     sfxJackpot();
@@ -2251,6 +2856,165 @@
   }
 
   /* ==================== TAB 4: AJUSTES, MEDALHAS E BACKUP ==================== */
+  // ==================== RANKING SEMANAL (ATIVADO POR PADRÃO, OPCIONAL) ====================
+  function bindRankingModal() {
+    const closeBtn = document.getElementById('btn-close-ranking');
+    const refreshBtn = document.getElementById('btn-refresh-ranking');
+    const toggleBtn = document.getElementById('btn-ranking-toggle-modal');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        document.getElementById('ranking-modal').classList.add('hidden');
+      });
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => loadRankingList());
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', async () => {
+        await setRankingOptIn(state.rankingOptIn === false);
+        loadRankingList();
+      });
+    }
+  }
+
+  async function setRankingOptIn(enable) {
+    const msgEl = document.getElementById('ranking-optin-msg');
+    state.rankingOptIn = Boolean(enable);
+    window.AppStorage.ensureWeeklyCycle(state);
+    window.AppStorage.save(state);
+
+    if (window.AppCloud && window.AppCloud.getUser() && navigator.onLine) {
+      if (state.rankingOptIn) {
+        const ok = await window.AppCloud.syncLeaderboard(state);
+        if (msgEl) {
+          msgEl.style.color = ok ? '#86efac' : '#fde68a';
+          msgEl.textContent = ok
+            ? '✅ Participação ativada no Ranking Semanal!'
+            : '✅ Ativado no app! Rode o SQL da tabela weekly_leaderboard no Supabase para compartilhar com outros alunos.';
+        }
+      } else {
+        await window.AppCloud.removeFromLeaderboard(state.weeklyWeekKey);
+        if (msgEl) {
+          msgEl.style.color = '#fde68a';
+          msgEl.textContent = '🔒 Ranking desativado — seu nome ficou oculto.';
+        }
+      }
+    } else if (msgEl) {
+      msgEl.style.color = state.rankingOptIn ? '#86efac' : '#fde68a';
+      msgEl.textContent = state.rankingOptIn
+        ? '✅ Ranking ativado! Entre na sua conta na nuvem para disputar com outros alunos.'
+        : '🔒 Ranking desativado.';
+    }
+    renderSettings();
+    return true;
+  }
+
+  function openRankingModal() {
+    window.AppStorage.ensureWeeklyCycle(state);
+    document.getElementById('ranking-modal').classList.remove('hidden');
+    loadRankingList();
+  }
+
+  function renderLocalRankingCard(listEl, noteText) {
+    const myName = (window.AppCloud ? window.AppCloud.getUserName(state) : state.userName) || 'Você';
+    const firstName = myName.split(/\s+/)[0].slice(0, 18);
+    listEl.innerHTML = '';
+    if (state.rankingOptIn !== false) {
+      const row = document.createElement('div');
+      row.className = 'ranking-row me';
+      row.innerHTML = `
+        <span class="ranking-rank">🥇</span>
+        <span class="ranking-name">${firstName} (Você)</span>
+        <span class="ranking-score">
+          <span style="color:var(--yellow);">⭐ ${state.weeklyStars || 0}</span>
+          <span style="color:#fb923c;">🔥 ${state.streak || 0}</span>
+        </span>
+      `;
+      listEl.appendChild(row);
+    }
+    if (noteText) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.style.cssText = 'text-align:center;margin-top:10px;font-size:0.78rem;';
+      p.textContent = noteText;
+      listEl.appendChild(p);
+    }
+  }
+
+  async function loadRankingList() {
+    window.AppStorage.ensureWeeklyCycle(state);
+    const weekKey = state.weeklyWeekKey;
+    const weekEl = document.getElementById('ranking-modal-week');
+    const myEl = document.getElementById('ranking-modal-mystats');
+    const hintEl = document.getElementById('ranking-modal-optin-hint');
+    const listEl = document.getElementById('ranking-list');
+    const toggleBtn = document.getElementById('btn-ranking-toggle-modal');
+
+    const isOptIn = state.rankingOptIn !== false;
+    if (weekEl) weekEl.textContent = `Semana ${weekKey} • Reinicia toda segunda-feira`;
+    if (myEl) myEl.textContent = `⭐ ${state.weeklyStars || 0} estrelas esta semana • 🔥 ${state.streak || 0}d`;
+    if (hintEl) {
+      hintEl.textContent = isOptIn
+        ? '🌍 Ativado: apenas seu primeiro nome e estrelas da semana aparecem.'
+        : '🔒 Desativado: seu nome está oculto no ranking.';
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = isOptIn
+        ? '🔒 Desativar minha exibição no Ranking'
+        : '🌍 Reativar minha participação no Ranking';
+    }
+
+    if (!listEl) return;
+    listEl.innerHTML = `<p class="muted" style="text-align:center;padding:18px;">Carregando ranking da semana...</p>`;
+
+    if (!window.AppCloud || !window.AppCloud.isConfigured() || !navigator.onLine) {
+      renderLocalRankingCard(listEl, '📡 Modo offline: conecte-se à internet para ver os outros alunos.');
+      return;
+    }
+
+    // Se logado e ativado, publica a pontuação atual antes de listar
+    const meUser = window.AppCloud.getUser();
+    if (meUser && isOptIn) {
+      await window.AppCloud.syncLeaderboard(state).catch(() => {});
+    }
+
+    const res = await window.AppCloud.fetchWeeklyLeaderboard(weekKey);
+    if (!res.ok) {
+      renderLocalRankingCard(
+        listEl,
+        '⚙️ Para ver outros alunos na nuvem, execute o arquivo supabase-v12-setup.sql no SQL Editor do Supabase.'
+      );
+      return;
+    }
+
+    if (!res.rows.length) {
+      renderLocalRankingCard(
+        listEl,
+        meUser ? 'Você é o primeiro desta semana! Continue somando estrelas.' : 'Entre na sua conta na nuvem para publicar sua pontuação no ranking global.'
+      );
+      return;
+    }
+
+    const myId = meUser ? meUser.id : null;
+    const medals = ['🥇', '🥈', '🥉'];
+    listEl.innerHTML = '';
+
+    res.rows.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.className = 'ranking-row' + (myId && r.user_id === myId ? ' me' : '');
+      const pos = medals[idx] || `#${idx + 1}`;
+      row.innerHTML = `
+        <span class="ranking-rank">${pos}</span>
+        <span class="ranking-name">${r.display_name || 'Aluno'}${myId && r.user_id === myId ? ' (Você)' : ''}</span>
+        <span class="ranking-score">
+          <span style="color:var(--yellow);">⭐ ${r.weekly_stars || 0}</span>
+          <span style="color:#fb923c;">🔥 ${r.streak || 0}</span>
+        </span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
   function renderMedals() {
     const grid = document.getElementById('medals-grid');
     grid.innerHTML = '';
@@ -2264,9 +3028,26 @@
         <span style="font-size:1.5rem;">${m.icon}</span>
         <div>
           <strong style="display:block;">${m.name}</strong>
-          <span class="muted">Nível ${lvl} ${earned ? `• ${score}%` : '• Bloqueada'}</span>
+          <span class="muted">Nível ${lvl} ${earned ? `• ${score}% • 📲` : '• Bloqueada'}</span>
         </div>
       `;
+      if (earned) {
+        div.addEventListener('click', () => {
+          openAchievementShareCard({
+            medalIcon: m.icon,
+            badgeLabel: 'CHECKPOINT DESBLOQUEADO!',
+            headline: `Medalha ${m.name}`,
+            subtitle: `Nível ${lvl} — ${window.LEVELS_META[lvl] || ''}`,
+            stat1Label: 'PRECISÃO',
+            stat1Value: `${score}%`,
+            levelNum: lvl,
+            streak: state.streak,
+            totalStars: window.AppStorage.getTotalStars(state),
+            userName: window.AppCloud ? window.AppCloud.getUserName(state) : state.userName,
+            shareText: `🏆 Desbloqueei a medalha ${m.name} (Nível ${lvl}) com ${score}% de acerto no FalaFácil! 🔥`
+          });
+        });
+      }
       grid.appendChild(div);
     }
   }
@@ -2298,6 +3079,148 @@
         state.sfxEnabled = e.target.value === 'on';
         window.AppStorage.save(state);
         if (state.sfxEnabled) sfxCoin();
+      });
+    }
+
+    // ESCUDO DE OFENSIVA (ATIVADO POR PADRÃO)
+    const shieldSel = document.getElementById('select-shield-enabled');
+    if (shieldSel) {
+      shieldSel.addEventListener('change', (e) => {
+        state.shieldEnabled = e.target.value === 'on';
+        window.AppStorage.save(state);
+        renderTopBar();
+        renderSettings();
+        showToast(state.shieldEnabled ? '🛡️ Escudo de Ofensiva ativado!' : 'Escudo de Ofensiva desativado.');
+      });
+    }
+
+    // CARTÃO COMPARTILHÁVEL (ATIVADO POR PADRÃO + BOTÃO DE TESTE/COMPARTILHAR)
+    const shareSel = document.getElementById('select-share-enabled');
+    if (shareSel) {
+      shareSel.addEventListener('change', (e) => {
+        state.shareCardEnabled = e.target.value === 'on';
+        window.AppStorage.save(state);
+        showToast(state.shareCardEnabled ? '📲 Cartão de Conquista ativado!' : 'Cartão de Conquista desativado.');
+      });
+    }
+    const btnShareProgress = document.getElementById('btn-share-progress-card');
+    if (btnShareProgress) {
+      btnShareProgress.addEventListener('click', openProgressOrLatestMedalCard);
+    }
+
+    // REVISÃO ESPAÇADA (ATIVADA POR PADRÃO + BOTÃO REVISAR AGORA)
+    const reviewSel = document.getElementById('select-review-enabled');
+    if (reviewSel) {
+      reviewSel.addEventListener('change', (e) => {
+        state.spacedReviewEnabled = e.target.value === 'on';
+        window.AppStorage.save(state);
+        renderTrail();
+        renderSettings();
+        showToast(state.spacedReviewEnabled ? '🧠 Revisão Espaçada ativada!' : 'Revisão Espaçada desativada.');
+      });
+    }
+    const btnReviewNow = document.getElementById('btn-start-review-now');
+    if (btnReviewNow) {
+      btnReviewNow.addEventListener('click', () => {
+        const due = getDueReviewScenarios();
+        if (due.length) {
+          startSpacedReview(due[0]);
+          return;
+        }
+        const completedScens = loadedScenarios.filter((s) => (state.completedLessons[s.id] || 0) >= 5);
+        if (completedScens.length) {
+          startSpacedReview(completedScens[0]);
+        } else if (loadedScenarios.length) {
+          startSpacedReview(loadedScenarios[0]);
+        } else {
+          showToast('Baixe o Nível 1 primeiro para revisar.');
+        }
+      });
+    }
+
+    // RANKING SEMANAL (ATIVADO POR PADRÃO)
+    const rankOptSel = document.getElementById('select-ranking-optin');
+    if (rankOptSel) {
+      rankOptSel.addEventListener('change', (e) => {
+        setRankingOptIn(e.target.value === 'on');
+      });
+    }
+    const btnSettingsRank = document.getElementById('btn-settings-open-ranking');
+    if (btnSettingsRank) {
+      btnSettingsRank.addEventListener('click', openRankingModal);
+    }
+
+    // NOTIFICAÇÕES DIÁRIAS (ATIVADAS POR PADRÃO)
+    const notifSel = document.getElementById('select-notif-enabled');
+    const notifT1 = document.getElementById('input-notif-time-1');
+    const notifT2 = document.getElementById('input-notif-time-2');
+    const btnSaveNotif = document.getElementById('btn-save-notif');
+    const btnTestNotif = document.getElementById('btn-test-notif');
+    const notifMsg = document.getElementById('notif-msg');
+
+    async function saveNotificationSettings() {
+      const enabled = notifSel ? notifSel.value === 'on' : true;
+      const times = [];
+      if (notifT1 && notifT1.value) times.push(notifT1.value);
+      if (notifT2 && notifT2.value && !times.includes(notifT2.value)) times.push(notifT2.value);
+      if (!times.length) times.push('20:00');
+
+      state.notifEnabled = enabled;
+      state.notifTimes = times;
+      window.AppStorage.save(state);
+
+      if (enabled) {
+        const res = await requestAndSyncNotifications(true);
+        renderHomeNotifPrompt();
+        if (res.ok) {
+          sfxCoin();
+          if (notifMsg) {
+            notifMsg.style.color = '#86efac';
+            notifMsg.textContent = `✅ Notificações ativadas para ${times.join(' e ')}!`;
+          }
+        } else if (notifMsg) {
+          notifMsg.style.color = '#fde68a';
+          notifMsg.textContent = `⏰ Horários (${times.join(' e ')}) salvos! Permita notificações do FalaFácil nas configurações do Android.`;
+        }
+      } else {
+        if (window.AppCloud && window.AppCloud.getUser()) {
+          window.AppCloud.savePushPreferences({ enabled: false, times, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Maputo' });
+        }
+        renderHomeNotifPrompt();
+        if (notifMsg) {
+          notifMsg.style.color = '#fde68a';
+          notifMsg.textContent = '🔕 Notificações diárias desativadas.';
+        }
+      }
+    }
+
+    if (notifSel) notifSel.addEventListener('change', saveNotificationSettings);
+    if (btnSaveNotif) btnSaveNotif.addEventListener('click', saveNotificationSettings);
+    if (btnTestNotif) {
+      btnTestNotif.addEventListener('click', async () => {
+        const auth = await requestAndSyncNotifications(true);
+        renderHomeNotifPrompt();
+        const name = state.userName ? `, ${state.userName}` : '';
+        const body = state.streak > 0
+          ? `Hora do treino${name}! Proteja sua ofensiva de 🔥 ${state.streak} dias.`
+          : `Hora de praticar 5 minutos de inglês na prática${name}!`;
+        const res = auth.ok
+          ? await fireDeviceNotification('🔔 FalaFácil — Lembrete Diário', body)
+          : { ok: false, reason: 'Permissão de notificação bloqueada no Android.' };
+
+        if (res.ok) {
+          sfxCoin();
+          if (notifMsg) {
+            notifMsg.style.color = '#86efac';
+            notifMsg.textContent = '✅ Notificação enviada! Confira na barra do seu celular.';
+          }
+        } else {
+          showToast('🔔 ' + body);
+          if (notifMsg) {
+            notifMsg.style.color = '#fde68a';
+            notifMsg.textContent = '⚠️ ' + res.reason + ' (Exibimos o aviso dentro do app como teste.)';
+          }
+        }
       });
     }
 
@@ -2603,11 +3526,78 @@
   }
 
   function renderSettings() {
+    window.AppStorage.ensureWeeklyCycle(state);
     const completed = Object.values(state.completedLessons).filter((v) => v >= 5).length;
-    const totalStars = Object.values(state.completedLessons).reduce((a, b) => a + Math.min(5, b), 0);
+    const lessonStars = Object.values(state.completedLessons).reduce((a, b) => a + Math.min(5, b), 0);
+    const bonusStars = Number(state.bonusStars) || 0;
+    const totalStars = lessonStars + bonusStars;
+
     document.getElementById('stat-scenarios').textContent = `${completed}/${window.TOTAL_SCENARIOS}`;
-    document.getElementById('stat-stars').textContent = `${totalStars}/${window.TOTAL_SCENARIOS * 5}`;
+    document.getElementById('stat-stars').textContent = bonusStars > 0
+      ? `${totalStars} (+${bonusStars}🔥)`
+      : `${lessonStars}/${window.TOTAL_SCENARIOS * 5}`;
     document.getElementById('stat-favs').textContent = state.favorites.length;
+
+    // Escudo de Ofensiva & Bônus
+    const shieldEnabled = state.shieldEnabled !== false;
+    const shields = Number(state.streakShields) || 0;
+    const shieldSel = document.getElementById('select-shield-enabled');
+    const shieldPill = document.getElementById('shield-badge-pill');
+    const shieldTxt = document.getElementById('shield-status-text');
+    if (shieldSel) shieldSel.value = shieldEnabled ? 'on' : 'off';
+    if (shieldPill) {
+      shieldPill.textContent = !shieldEnabled ? '🛡️ Desativado' : shields > 0 ? `🛡️ ${shields} escudo ativo` : '🛡️ Usado nesta semana';
+      shieldPill.classList.toggle('empty', !shieldEnabled || shields <= 0);
+    }
+    if (shieldTxt) {
+      shieldTxt.textContent = !shieldEnabled
+        ? 'Modo rígido: se falhar 1 dia, sua ofensiva recomeça do zero.'
+        : shields > 0
+          ? '1 escudo grátis ativo nesta semana: protege seus dias seguidos se você falhar 1 dia.'
+          : 'Escudo já usado nesta semana. Um novo escudo recarrega na segunda-feira!';
+    }
+
+    const nextM = window.AppStorage.getNextStreakMilestone(state.streak);
+    const curStreak = Number(state.streak) || 0;
+    const pctM = Math.min(100, Math.round((curStreak / nextM.days) * 100));
+    const mLabel = document.getElementById('streak-milestone-label');
+    const mTotal = document.getElementById('streak-bonus-total');
+    const mFill = document.getElementById('streak-milestone-fill');
+    if (mLabel) mLabel.textContent = `🔥 Próximo bônus: ${curStreak}/${nextM.days} dias (+${nextM.stars} ⭐)`;
+    if (mTotal) mTotal.textContent = `+${bonusStars} ⭐ bônus ganhas`;
+    if (mFill) mFill.style.width = `${pctM}%`;
+
+    // Cartão Compartilhável
+    const shareSel = document.getElementById('select-share-enabled');
+    if (shareSel) shareSel.value = state.shareCardEnabled === false ? 'off' : 'on';
+
+    // Revisão Espaçada
+    const revSel = document.getElementById('select-review-enabled');
+    const revSum = document.getElementById('spaced-review-summary');
+    if (revSel) revSel.value = state.spacedReviewEnabled === false ? 'off' : 'on';
+    if (revSum) {
+      const dueCount = getDueReviewScenarios().length;
+      revSum.textContent = state.spacedReviewEnabled === false
+        ? 'Avisos de revisão espaçada desativados.'
+        : dueCount > 0
+          ? `${dueCount} cenário(s) pronto(s) para revisar hoje (ciclo 3 → 7 → 15 → 30d).`
+          : 'Ativada! Ciclo automático 3 → 7 → 15 → 30 dias após fechar 5 ⭐.';
+    }
+
+    // Ranking Semanal
+    const rankLbl = document.getElementById('ranking-week-label');
+    if (rankLbl) rankLbl.textContent = `Suas estrelas desta semana (${state.weeklyWeekKey}): ⭐ ${state.weeklyStars || 0}`;
+    const rankSel = document.getElementById('select-ranking-optin');
+    if (rankSel) rankSel.value = state.rankingOptIn === false ? 'off' : 'on';
+
+    // Notificações Diárias
+    const notifSel = document.getElementById('select-notif-enabled');
+    const notifT1 = document.getElementById('input-notif-time-1');
+    const notifT2 = document.getElementById('input-notif-time-2');
+    const times = Array.isArray(state.notifTimes) ? state.notifTimes : ['08:00', '20:00'];
+    if (notifSel) notifSel.value = state.notifEnabled === false ? 'off' : 'on';
+    if (notifT1 && document.activeElement !== notifT1) notifT1.value = times[0] || '08:00';
+    if (notifT2 && document.activeElement !== notifT2) notifT2.value = times[1] || '';
 
     document.getElementById('select-accent').value = state.accent;
     document.getElementById('select-voice-gender').value = state.voiceGender || 'female';
