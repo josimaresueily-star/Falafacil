@@ -1,4 +1,4 @@
-// FalaFácil v12.0 — Sincronização na Nuvem com Supabase (Progresso, Ranking Semanal e Notificações)
+// FalaFácil v12.1 — Sincronização na Nuvem com Supabase (Progresso, Ranking Semanal e Notificações)
 (function () {
   const SESSION_KEY = 'falafacil_cloud_session_v1';
   let syncTimer = null;
@@ -83,7 +83,7 @@
 
   function mergeStates(localState, cloudState) {
     if (!cloudState || typeof cloudState !== 'object') return localState;
-    const merged = { ...localState, ...cloudState };
+    const merged = { ...cloudState, ...localState };
 
     // Maior número de estrelas (0..5) de cada cenário
     const lessons = { ...(cloudState.completedLessons || {}) };
@@ -99,7 +99,7 @@
     });
     merged.completedCheckpoints = cps;
 
-    // Revisão espaçada: mantém o estágio mais avançado de cada cenário
+    // Revisão espaçada: mantém o estágio mais avançado
     const rev = { ...(cloudState.reviewSchedule || {}) };
     Object.entries(localState.reviewSchedule || {}).forEach(([k, v]) => {
       if (!v) return;
@@ -109,17 +109,15 @@
     });
     merged.reviewSchedule = rev;
 
-    // Favoritos sem duplicar
+    // Favoritos e erros sem duplicar
     merged.favorites = Array.from(new Set([...(cloudState.favorites || []), ...(localState.favorites || [])]));
-
-    // Erros frequentes sem duplicar
     const errMap = new Map();
     [...(cloudState.frequentErrors || []), ...(localState.frequentErrors || [])].forEach((item) => {
       if (item && item.en && !errMap.has(item.en)) errMap.set(item.en, item);
     });
     merged.frequentErrors = Array.from(errMap.values()).slice(0, 40);
 
-    // Ofensiva, escudo e estrelas bônus
+    // Ofensiva e estrelas bônus
     merged.streak = Math.max(Number(localState.streak || 0), Number(cloudState.streak || 0));
     merged.bonusStars = Math.max(Number(localState.bonusStars || 0), Number(cloudState.bonusStars || 0));
     merged.claimedStreakMilestones = Array.from(new Set([
@@ -143,14 +141,10 @@
     merged.weeklyWeekKey = curWeek;
     merged.weeklyStars = Math.max(locW, cldW);
 
-    // Preferências locais têm prioridade para notificações/ranking se definidas localmente
-    merged.rankingOptIn = Boolean(localState.rankingOptIn || cloudState.rankingOptIn);
-    if (typeof localState.notifEnabled === 'boolean') merged.notifEnabled = localState.notifEnabled;
-    if (Array.isArray(localState.notifTimes) && localState.notifTimes.length) merged.notifTimes = localState.notifTimes;
-
     const localName = (localState.userName || '').trim();
     const cloudName = (cloudState.userName || '').trim();
     merged.userName = localName || cloudName || '';
+    merged.v12DefaultsApplied = true;
     return merged;
   }
 
@@ -195,7 +189,7 @@
         throw new Error(data.msg || data.error_description || data.message || 'Erro ao criar conta.');
       }
       if (!data.access_token) {
-        throw new Error('Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, confirme seu e-mail ou desative "Confirm email" no painel.');
+        throw new Error('Conta criada! Desative "Confirm email" no Supabase ou confirme seu e-mail.');
       }
       const sess = {
         access_token: data.access_token,
@@ -287,8 +281,7 @@
       if (resp.ok) {
         const now = new Date();
         lastSyncTime = now.toTimeString().slice(0, 5);
-        // Se o usuário optou por participar do Ranking Semanal, atualiza sua linha
-        if (cleanState.rankingOptIn) {
+        if (cleanState.rankingOptIn !== false) {
           this.syncLeaderboard(cleanState).catch(() => {});
         }
         return true;
@@ -296,7 +289,6 @@
       return false;
     },
 
-    // Ranking Semanal (Opcional)
     async syncLeaderboard(stateObj) {
       const cfg = getConfig();
       if (!cfg.valid || !navigator.onLine) return false;
@@ -364,7 +356,6 @@
       }
     },
 
-    // Preferências de Notificação Diária / Web Push
     async savePushPreferences(prefs) {
       const cfg = getConfig();
       if (!cfg.valid || !navigator.onLine) return false;
@@ -381,7 +372,7 @@
           body: JSON.stringify({
             user_id: sess.user.id,
             enabled: Boolean(prefs.enabled),
-            times: prefs.times || ['20:00'],
+            times: prefs.times || ['08:00', '20:00'],
             timezone: prefs.timezone || 'Africa/Maputo',
             subscription_json: prefs.subscription_json || null,
             updated_at: new Date().toISOString()

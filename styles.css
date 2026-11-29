@@ -1852,7 +1852,11 @@ select {
   border-radius: 12px;
 }
 
-/* ==================== v12.0: ESCUDO, REVISÃO ESPAÇADA, RANKING, SHARE CARD & NOTIFICAÇÕES ==================== */
+/* ==================== v12.1: ESCUDO, REVISÃO ESPAÇADA, RANKING, SHARE CARD & NOTIFICAÇÕES ==================== */
+.overlay-modal {
+  z-index: 220 !important;
+}
+
 .streak-pill {
   cursor: pointer;
   color: inherit;
@@ -1908,7 +1912,7 @@ select {
 
 .btn-due-reviews {
   width: 100%;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(59, 130, 246, 0.22));
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(59, 130, 246, 0.22));
   color: #e9d5ff;
   border: 1.5px solid rgba(192, 132, 252, 0.55);
   border-radius: 14px;
@@ -1921,19 +1925,40 @@ select {
   box-shadow: 0 0 16px rgba(168, 85, 247, 0.18);
 }
 
-.btn-due-reviews:active {
-  transform: scale(0.985);
+.btn-notif-prompt {
+  width: 100%;
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde68a;
+  border: 1px dashed rgba(250, 204, 21, 0.55);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 10px;
+  text-align: center;
 }
 
 .review-due-badge {
   margin-left: auto;
-  background: rgba(168, 85, 247, 0.22);
+  background: rgba(168, 85, 247, 0.24);
   color: #e9d5ff;
   border: 1px solid rgba(192, 132, 252, 0.5);
   border-radius: 99px;
   padding: 2px 8px;
   font-size: 0.68rem;
   font-weight: 800;
+}
+
+.review-soon-badge {
+  margin-left: auto;
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.66rem;
+  font-weight: 700;
 }
 
 .review-mastered-badge {
@@ -1952,7 +1977,7 @@ select {
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .shield-badge {
@@ -1981,7 +2006,7 @@ select {
 
 .medal-item.earned {
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.2s ease;
+  transition: transform 0.15s ease;
 }
 
 .medal-item.earned:active {

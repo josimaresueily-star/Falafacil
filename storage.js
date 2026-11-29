@@ -1,10 +1,10 @@
-// Persistência local (LocalStorage) + Cache Offline + Escudo de Ofensiva + Revisão Espaçada + Backup
+// FalaFácil v12.1 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '12.0';
+const CURRENT_DATA_VERSION = '12.1';
 
-const REVIEW_INTERVALS = [3, 7, 15, 30]; // dias entre revisões espaçadas
+const REVIEW_INTERVALS = [3, 7, 15, 30];
 
 const STREAK_MILESTONES = [
   { days: 3, stars: 1 },
@@ -36,9 +36,7 @@ function diffDaysISO(fromIso, toIso) {
   if (!fromIso || !toIso) return 0;
   const [y1, m1, d1] = fromIso.split('-').map(Number);
   const [y2, m2, d2] = toIso.split('-').map(Number);
-  const t1 = Date.UTC(y1, m1 - 1, d1);
-  const t2 = Date.UTC(y2, m2 - 1, d2);
-  return Math.round((t2 - t1) / 86400000);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
 function getISOWeekKey(dateObj = new Date()) {
@@ -50,6 +48,7 @@ function getISOWeekKey(dateObj = new Date()) {
   return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
+// Tudo já vem ATIVADO por padrão; o aluno pode desativar qualquer recurso nos Ajustes se quiser
 const DEFAULT_STATE = {
   streak: 0,
   lastStudyDate: null,
@@ -60,25 +59,36 @@ const DEFAULT_STATE = {
   rate: 0.95,
   sfxEnabled: true,
   userName: '',
-  completedLessons: {},       // { lessonId: stars (0-5, 1 por fase concluída) }
-  completedCheckpoints: {},   // { levelNum: bestPct }
-  frequentErrors: [],           // array of { en, pt, tip, category, level }
-  favorites: [],                // array of English phrases
-  micMutedUntil: 0,             // timestamp ms (pular microfone por 15 min)
-  unlockAll: false,             // modo teste
-  // v12.0: Escudo de ofensiva + Estrelas bônus + Revisão espaçada + Ranking + Notificações
+  completedLessons: {},
+  completedCheckpoints: {},
+  frequentErrors: [],
+  favorites: [],
+  micMutedUntil: 0,
+  unlockAll: false,
+
+  // Novos recursos v12.1 — TODOS ATIVADOS por padrão
+  shieldEnabled: true,
   streakShields: 1,
   lastShieldGrantWeek: '',
   shieldUsedDate: null,
+
   bonusStars: 0,
-  claimedStreakMilestones: [],  // array of streak day numbers already rewarded
-  reviewSchedule: {},         // { scenarioId: { stage: 0..4, nextReview: 'YYYY-MM-DD', lastReviewed: 'YYYY-MM-DD' } }
+  claimedStreakMilestones: [],
+
+  spacedReviewEnabled: true,
+  reviewSchedule: {},
+
+  shareCardEnabled: true,
+
+  rankingOptIn: true,
   weeklyWeekKey: '',
   weeklyStars: 0,
-  rankingOptIn: false,
-  notifEnabled: false,
-  notifTimes: ['20:00'],
-  notifLastLocalShownDate: null
+
+  notifEnabled: true,
+  notifTimes: ['08:00', '20:00'],
+  notifLastLocalShownKey: '',
+
+  v12DefaultsApplied: true
 };
 
 window.AppStorage = {
@@ -107,7 +117,7 @@ window.AppStorage = {
     const week = getISOWeekKey();
     let changed = false;
 
-    // Recarrega 1 escudo grátis toda segunda-feira
+    // Garante 1 escudo grátis toda segunda-feira
     if (state.lastShieldGrantWeek !== week) {
       state.lastShieldGrantWeek = week;
       if ((Number(state.streakShields) || 0) < 1) {
@@ -116,14 +126,17 @@ window.AppStorage = {
       changed = true;
     }
 
-    // Zera contador de estrelas da semana quando vira a semana
-    if (state.weeklyWeekKey !== week) {
+    // Só zera weeklyStars se havia uma semana anterior diferente (não apaga ao migrar ou restaurar código!)
+    if (!state.weeklyWeekKey) {
+      state.weeklyWeekKey = week;
+      changed = true;
+    } else if (state.weeklyWeekKey !== week) {
       state.weeklyWeekKey = week;
       state.weeklyStars = 0;
       changed = true;
     }
 
-    // Garante que cenários já dominados (5 estrelas) entrem na revisão espaçada
+    // Agenda revisão espaçada para cenários já concluídos com 5 estrelas
     if (!state.reviewSchedule || typeof state.reviewSchedule !== 'object') {
       state.reviewSchedule = {};
     }
@@ -142,22 +155,20 @@ window.AppStorage = {
     return changed;
   },
 
-  // Verifica se o Escudo de Ofensiva salvou um dia perdido
   checkStreakShield(state) {
+    if (state.shieldEnabled === false) return { saved: false, broken: false };
     const today = getTodayISO();
     if (!state.lastStudyDate || !state.streak) return { saved: false, broken: false };
     const gap = diffDaysISO(state.lastStudyDate, today);
 
     if (gap === 2 && (Number(state.streakShields) || 0) > 0) {
-      // Perdeu exatamente 1 dia inteiro (ontem) -> Escudo protege automaticamente!
       state.streakShields = Math.max(0, Number(state.streakShields) - 1);
-      state.lastStudyDate = addDaysISO(today, -1); // Mantém a ponte até ontem
+      state.lastStudyDate = addDaysISO(today, -1);
       state.shieldUsedDate = today;
       this.save(state);
       return { saved: true, broken: false };
     }
     if (gap >= 2) {
-      // Sem escudo ou perdeu 2+ dias: ofensiva será reiniciada no próximo treino
       return { saved: false, broken: true };
     }
     return { saved: false, broken: false };
@@ -167,27 +178,53 @@ window.AppStorage = {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
-        const fresh = { ...DEFAULT_STATE, lastShieldGrantWeek: getISOWeekKey(), weeklyWeekKey: getISOWeekKey() };
-        return fresh;
+        return {
+          ...DEFAULT_STATE,
+          lastShieldGrantWeek: getISOWeekKey(),
+          weeklyWeekKey: getISOWeekKey()
+        };
       }
-      const parsed = { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      const savedObj = JSON.parse(raw);
+      const parsed = { ...DEFAULT_STATE, ...savedObj };
+
+      // Migração única da v12.0 -> v12.1: ativa os recursos novos por padrão (depois respeita se o usuário desativar)
+      let changed = false;
+      if (!savedObj.v12DefaultsApplied) {
+        parsed.shieldEnabled = true;
+        parsed.spacedReviewEnabled = true;
+        parsed.shareCardEnabled = true;
+        parsed.rankingOptIn = true;
+        parsed.notifEnabled = true;
+        if (!Array.isArray(parsed.notifTimes) || !parsed.notifTimes.length) {
+          parsed.notifTimes = ['08:00', '20:00'];
+        }
+        parsed.v12DefaultsApplied = true;
+        changed = true;
+      }
+
       const today = getTodayISO();
       if (parsed.lastStudyDate && parsed.lastStudyDate !== today) {
         parsed.todayMinutes = 0;
       }
-      const changed = this.ensureWeeklyCycle(parsed);
+      if (this.ensureWeeklyCycle(parsed)) changed = true;
       if (changed) this.save(parsed, true);
       return parsed;
     } catch {
-      return { ...DEFAULT_STATE, lastShieldGrantWeek: getISOWeekKey(), weeklyWeekKey: getISOWeekKey() };
+      return {
+        ...DEFAULT_STATE,
+        lastShieldGrantWeek: getISOWeekKey(),
+        weeklyWeekKey: getISOWeekKey()
+      };
     }
   },
 
   save(state, skipCloud = false) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const clean = { ...state };
+      delete clean._lastStreakReward;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
       if (!skipCloud && window.AppCloud && typeof window.AppCloud.scheduleAutoPush === 'function') {
-        window.AppCloud.scheduleAutoPush(state);
+        window.AppCloud.scheduleAutoPush(clean);
       }
     } catch (e) {
       console.warn('Erro ao salvar estado:', e);
@@ -201,28 +238,23 @@ window.AppStorage = {
     state.weeklyStars = (Number(state.weeklyStars) || 0) + n;
   },
 
-  // Concede estrelas bônus ao atingir marcos de dias consecutivos
   awardStreakMilestones(state) {
     if (!Array.isArray(state.claimedStreakMilestones)) state.claimedStreakMilestones = [];
     const streak = Number(state.streak) || 0;
     let totalAwarded = 0;
-    const hitMilestones = [];
 
     for (const m of STREAK_MILESTONES) {
       if (streak >= m.days && !state.claimedStreakMilestones.includes(m.days)) {
         state.claimedStreakMilestones.push(m.days);
         totalAwarded += m.stars;
-        hitMilestones.push(m);
       }
     }
 
-    // Depois de 30 dias, ganha +2 estrelas extras a cada +7 dias consecutivos (37, 44, 51...)
     if (streak >= 37) {
       for (let d = 37; d <= streak; d += 7) {
         if (!state.claimedStreakMilestones.includes(d)) {
           state.claimedStreakMilestones.push(d);
           totalAwarded += 2;
-          hitMilestones.push({ days: d, stars: 2 });
         }
       }
     }
@@ -244,8 +276,7 @@ window.AppStorage = {
       const gap = diffDaysISO(state.lastStudyDate, today);
       if (gap === 1) {
         state.streak = (Number(state.streak) || 0) + 1;
-      } else if (gap === 2 && (Number(state.streakShields) || 0) > 0 && state.streak > 0) {
-        // Escudo protege automaticamente na hora de registrar o estudo
+      } else if (gap === 2 && state.shieldEnabled !== false && (Number(state.streakShields) || 0) > 0 && state.streak > 0) {
         state.streakShields = Math.max(0, Number(state.streakShields) - 1);
         state.shieldUsedDate = today;
         state.streak = (Number(state.streak) || 0) + 1;
@@ -301,9 +332,16 @@ window.AppStorage = {
   },
 
   isScenarioDueForReview(state, scenarioId) {
+    if (state.spacedReviewEnabled === false) return false;
     const entry = state.reviewSchedule && state.reviewSchedule[String(scenarioId)];
     if (!entry || !entry.nextReview || entry.stage >= REVIEW_INTERVALS.length) return false;
     return entry.nextReview <= getTodayISO();
+  },
+
+  getDaysUntilReview(state, scenarioId) {
+    const entry = state.reviewSchedule && state.reviewSchedule[String(scenarioId)];
+    if (!entry || !entry.nextReview || entry.stage >= REVIEW_INTERVALS.length) return null;
+    return Math.max(0, diffDaysISO(getTodayISO(), entry.nextReview));
   },
 
   isScenarioMastered(state, scenarioId) {
@@ -334,7 +372,6 @@ window.AppStorage = {
     this.save(state);
   },
 
-  // Armazenamento offline por nível (1..7)
   getLevelData(levelNum) {
     try {
       const raw = localStorage.getItem(LEVEL_PREFIX + levelNum);
@@ -372,7 +409,6 @@ window.AppStorage = {
     return this.getDataVersion() !== CURRENT_DATA_VERSION;
   },
 
-  // Backup em Código Curto (Base64 UTF-8)
   exportBackupCode(state) {
     const clean = { ...state };
     delete clean._lastStreakReward;
@@ -392,7 +428,12 @@ window.AppStorage = {
     if (!parsed || typeof parsed !== 'object' || !('completedLessons' in parsed)) {
       throw new Error('Formato inválido');
     }
-    const merged = { ...DEFAULT_STATE, ...parsed };
+    const merged = {
+      ...DEFAULT_STATE,
+      ...parsed,
+      weeklyWeekKey: parsed.weeklyWeekKey || getISOWeekKey(),
+      v12DefaultsApplied: true
+    };
     this.ensureWeeklyCycle(merged);
     this.save(merged);
     return merged;
@@ -400,6 +441,10 @@ window.AppStorage = {
 
   reset() {
     localStorage.removeItem(STORAGE_KEY);
-    return { ...DEFAULT_STATE, lastShieldGrantWeek: getISOWeekKey(), weeklyWeekKey: getISOWeekKey() };
+    return {
+      ...DEFAULT_STATE,
+      lastShieldGrantWeek: getISOWeekKey(),
+      weeklyWeekKey: getISOWeekKey()
+    };
   }
 };

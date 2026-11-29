@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v12.0';
+const CACHE_NAME = 'falafacil-v12.1';
 const ASSETS = [
   '/',
   '/index.html',
@@ -9,8 +9,6 @@ const ASSETS = [
   '/js/cloud.js',
   '/js/storage.js',
   '/js/sfx.js',
-  '/js/share-card.js',
-  '/js/notifications.js',
   '/js/speech.js',
   '/js/app.js',
   '/assets/icon-192.png',
@@ -49,7 +47,6 @@ self.addEventListener('message', (e) => {
   }
 });
 
-// Recebe notificações Web Push programadas mesmo com o app fechado
 self.addEventListener('push', (e) => {
   let payload = {
     title: 'FalaFácil — Hora de praticar!',
@@ -74,7 +71,6 @@ self.addEventListener('push', (e) => {
   );
 });
 
-// Ao tocar na notificação, abre ou foca o FalaFácil
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const targetUrl = (e.notification.data && e.notification.data.url) || '/';
@@ -88,7 +84,6 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
-// Network-First real: ignora o cache HTTP interno do Chrome/Android quando há internet
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
