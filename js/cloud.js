@@ -1,4 +1,4 @@
-// FalaFácil v11.0 — Sincronização na Nuvem com Supabase (REST/Auth nativo, 100% seguro offline)
+// FalaFácil v12.1 — Sincronização na Nuvem com Supabase (Progresso, Ranking Semanal e Notificações)
 (function () {
   const SESSION_KEY = 'falafacil_cloud_session_v1';
   let syncTimer = null;
@@ -81,38 +81,50 @@
     return sess;
   }
 
-  // Mescla progresso local e da nuvem mantendo sempre o maior avanço
   function mergeStates(localState, cloudState) {
     if (!cloudState || typeof cloudState !== 'object') return localState;
-    const merged = { ...localState, ...cloudState };
+    const merged = { ...cloudState, ...localState };
 
-    // Mantém o maior número de estrelas (0..5) de cada cenário
+    // Maior número de estrelas (0..5) de cada cenário
     const lessons = { ...(cloudState.completedLessons || {}) };
     Object.entries(localState.completedLessons || {}).forEach(([k, v]) => {
       lessons[k] = Math.max(Number(lessons[k] || 0), Number(v || 0));
     });
     merged.completedLessons = lessons;
 
-    // Mantém a maior nota em cada Checkpoint
+    // Maior nota em cada Checkpoint
     const cps = { ...(cloudState.completedCheckpoints || {}) };
     Object.entries(localState.completedCheckpoints || {}).forEach(([k, v]) => {
       cps[k] = Math.max(Number(cps[k] || 0), Number(v || 0));
     });
     merged.completedCheckpoints = cps;
 
-    // Une favoritos sem duplicar
-    const favSet = new Set([...(cloudState.favorites || []), ...(localState.favorites || [])]);
-    merged.favorites = Array.from(favSet);
+    // Revisão espaçada: mantém o estágio mais avançado
+    const rev = { ...(cloudState.reviewSchedule || {}) };
+    Object.entries(localState.reviewSchedule || {}).forEach(([k, v]) => {
+      if (!v) return;
+      if (!rev[k] || (Number(v.stage) || 0) >= (Number(rev[k].stage) || 0)) {
+        rev[k] = v;
+      }
+    });
+    merged.reviewSchedule = rev;
 
-    // Une erros frequentes sem duplicar
+    // Favoritos e erros sem duplicar
+    merged.favorites = Array.from(new Set([...(cloudState.favorites || []), ...(localState.favorites || [])]));
     const errMap = new Map();
     [...(cloudState.frequentErrors || []), ...(localState.frequentErrors || [])].forEach((item) => {
       if (item && item.en && !errMap.has(item.en)) errMap.set(item.en, item);
     });
     merged.frequentErrors = Array.from(errMap.values()).slice(0, 40);
 
-    // Mantém maior ofensiva e data mais recente
+    // Ofensiva e estrelas bônus
     merged.streak = Math.max(Number(localState.streak || 0), Number(cloudState.streak || 0));
+    merged.bonusStars = Math.max(Number(localState.bonusStars || 0), Number(cloudState.bonusStars || 0));
+    merged.claimedStreakMilestones = Array.from(new Set([
+      ...(cloudState.claimedStreakMilestones || []),
+      ...(localState.claimedStreakMilestones || [])
+    ]));
+
     if (localState.lastStudyDate && cloudState.lastStudyDate) {
       merged.lastStudyDate = localState.lastStudyDate > cloudState.lastStudyDate
         ? localState.lastStudyDate
@@ -121,9 +133,18 @@
       merged.lastStudyDate = localState.lastStudyDate || cloudState.lastStudyDate || null;
     }
     merged.todayMinutes = Math.max(Number(localState.todayMinutes || 0), Number(cloudState.todayMinutes || 0));
+
+    // Estrelas semanais da mesma semana
+    const curWeek = window.AppStorage ? window.AppStorage.getISOWeekKey() : '';
+    const locW = localState.weeklyWeekKey === curWeek ? Number(localState.weeklyStars || 0) : 0;
+    const cldW = cloudState.weeklyWeekKey === curWeek ? Number(cloudState.weeklyStars || 0) : 0;
+    merged.weeklyWeekKey = curWeek;
+    merged.weeklyStars = Math.max(locW, cldW);
+
     const localName = (localState.userName || '').trim();
     const cloudName = (cloudState.userName || '').trim();
     merged.userName = localName || cloudName || '';
+    merged.v12DefaultsApplied = true;
     return merged;
   }
 
@@ -168,7 +189,7 @@
         throw new Error(data.msg || data.error_description || data.message || 'Erro ao criar conta.');
       }
       if (!data.access_token) {
-        throw new Error('Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, confirme seu e-mail ou desative "Confirm email" no painel.');
+        throw new Error('Conta criada! Desative "Confirm email" no Supabase ou confirme seu e-mail.');
       }
       const sess = {
         access_token: data.access_token,
@@ -242,6 +263,9 @@
       const sess = await refreshSessionIfNeeded();
       if (!sess || !sess.user || !sess.user.id) return false;
 
+      const cleanState = { ...stateObj };
+      delete cleanState._lastStreakReward;
+
       const resp = await fetch(`${cfg.url}/rest/v1/user_progress?on_conflict=user_id`, {
         method: 'POST',
         headers: {
@@ -250,16 +274,114 @@
         },
         body: JSON.stringify({
           user_id: sess.user.id,
-          state_json: stateObj,
+          state_json: cleanState,
           updated_at: new Date().toISOString()
         })
       });
       if (resp.ok) {
         const now = new Date();
         lastSyncTime = now.toTimeString().slice(0, 5);
+        if (cleanState.rankingOptIn !== false) {
+          this.syncLeaderboard(cleanState).catch(() => {});
+        }
         return true;
       }
       return false;
+    },
+
+    async syncLeaderboard(stateObj) {
+      const cfg = getConfig();
+      if (!cfg.valid || !navigator.onLine) return false;
+      const sess = await refreshSessionIfNeeded();
+      if (!sess || !sess.user || !sess.user.id) return false;
+
+      const weekKey = stateObj.weeklyWeekKey || (window.AppStorage ? window.AppStorage.getISOWeekKey() : '');
+      const fullName = this.getUserName(stateObj) || 'Aluno';
+      const firstName = fullName.split(/\s+/)[0].slice(0, 18);
+
+      const resp = await fetch(`${cfg.url}/rest/v1/weekly_leaderboard?on_conflict=user_id,week_key`, {
+        method: 'POST',
+        headers: {
+          ...baseHeaders(cfg.anonKey, sess.access_token),
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({
+          user_id: sess.user.id,
+          week_key: weekKey,
+          display_name: firstName,
+          weekly_stars: Number(stateObj.weeklyStars) || 0,
+          streak: Number(stateObj.streak) || 0,
+          updated_at: new Date().toISOString()
+        })
+      });
+      return resp.ok;
+    },
+
+    async removeFromLeaderboard(weekKey) {
+      const cfg = getConfig();
+      if (!cfg.valid || !navigator.onLine) return false;
+      const sess = await refreshSessionIfNeeded();
+      if (!sess || !sess.user || !sess.user.id) return false;
+      const resp = await fetch(
+        `${cfg.url}/rest/v1/weekly_leaderboard?user_id=eq.${encodeURIComponent(sess.user.id)}&week_key=eq.${encodeURIComponent(weekKey)}`,
+        {
+          method: 'DELETE',
+          headers: baseHeaders(cfg.anonKey, sess.access_token)
+        }
+      );
+      return resp.ok;
+    },
+
+    async fetchWeeklyLeaderboard(weekKey) {
+      const cfg = getConfig();
+      if (!cfg.valid || !navigator.onLine) return { ok: false, rows: [], reason: 'offline' };
+      const sess = await refreshSessionIfNeeded();
+      const token = sess ? sess.access_token : null;
+
+      try {
+        const resp = await fetch(
+          `${cfg.url}/rest/v1/weekly_leaderboard?week_key=eq.${encodeURIComponent(weekKey)}&select=user_id,display_name,weekly_stars,streak&order=weekly_stars.desc,streak.desc&limit=15`,
+          {
+            method: 'GET',
+            headers: baseHeaders(cfg.anonKey, token)
+          }
+        );
+        if (!resp.ok) {
+          return { ok: false, rows: [], reason: resp.status === 404 ? 'table_missing' : 'error' };
+        }
+        const rows = await resp.json().catch(() => []);
+        return { ok: true, rows: Array.isArray(rows) ? rows : [] };
+      } catch {
+        return { ok: false, rows: [], reason: 'network' };
+      }
+    },
+
+    async savePushPreferences(prefs) {
+      const cfg = getConfig();
+      if (!cfg.valid || !navigator.onLine) return false;
+      const sess = await refreshSessionIfNeeded();
+      if (!sess || !sess.user || !sess.user.id) return false;
+
+      try {
+        const resp = await fetch(`${cfg.url}/rest/v1/push_subscriptions?on_conflict=user_id`, {
+          method: 'POST',
+          headers: {
+            ...baseHeaders(cfg.anonKey, sess.access_token),
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            user_id: sess.user.id,
+            enabled: Boolean(prefs.enabled),
+            times: prefs.times || ['08:00', '20:00'],
+            timezone: prefs.timezone || 'Africa/Maputo',
+            subscription_json: prefs.subscription_json || null,
+            updated_at: new Date().toISOString()
+          })
+        });
+        return resp.ok;
+      } catch {
+        return false;
+      }
     },
 
     async syncNow(localState) {
