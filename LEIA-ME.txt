@@ -1,4 +1,0 @@
-Depois de gerar o APK no PWABuilder (https://www.pwabuilder.com),
-copie o arquivo assetlinks.json que vem dentro do pacote Android baixado
-e coloque-o dentro desta pasta (.well-known/assetlinks.json) no GitHub
-para que o APK abra 100% em tela cheia sem a barra do navegador.
