@@ -1851,3 +1851,233 @@ select {
   font-size: 0.88rem;
   border-radius: 12px;
 }
+
+/* ==================== v12.1: ESCUDO, REVISÃO ESPAÇADA, RANKING, SHARE CARD & NOTIFICAÇÕES ==================== */
+.overlay-modal {
+  z-index: 220 !important;
+}
+
+.streak-pill {
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  gap: 5px;
+}
+
+.shield-mini {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 99px;
+  padding: 1px 6px;
+  margin-left: 2px;
+}
+
+.shield-mini.empty {
+  background: rgba(148, 163, 184, 0.12);
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.hero-quick-row {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hero-card .hero-quick-row .btn-quick-workout {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.btn-ranking-mini {
+  flex: 0 0 46px;
+  background: #1b2130;
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  border-radius: 99px;
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.15);
+}
+
+.btn-ranking-mini:active {
+  transform: scale(0.95);
+}
+
+.btn-due-reviews {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(59, 130, 246, 0.22));
+  color: #e9d5ff;
+  border: 1.5px solid rgba(192, 132, 252, 0.55);
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  margin-bottom: 10px;
+  text-align: center;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.18);
+}
+
+.btn-notif-prompt {
+  width: 100%;
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde68a;
+  border: 1px dashed rgba(250, 204, 21, 0.55);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.review-due-badge {
+  margin-left: auto;
+  background: rgba(168, 85, 247, 0.24);
+  color: #e9d5ff;
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.review-soon-badge {
+  margin-left: auto;
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.review-mastered-badge {
+  margin-left: auto;
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.shield-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.shield-badge {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 99px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.shield-badge.empty {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.streak-bonus-box {
+  background: #10141c;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.medal-item.earned {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.medal-item.earned:active {
+  transform: scale(0.97);
+}
+
+.notif-times-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.notif-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notif-time-input {
+  padding: 9px 10px;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.share-card-img {
+  width: 100%;
+  max-width: 330px;
+  border-radius: 18px;
+  border: 2px solid rgba(250, 204, 21, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ranking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+
+.ranking-row.me {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: var(--blue);
+}
+
+.ranking-rank {
+  width: 30px;
+  font-weight: 900;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.ranking-name {
+  flex: 1;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.ranking-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
