@@ -1,6 +1,6 @@
-// Metadados v10: 3 Módulos, 7 Níveis, 49 Cenários (10-15 frases cada), Medalhas, Pegadinhas e Pronúncia
-window.TOTAL_SCENARIOS = 49;
-window.TOTAL_LEVELS = 7;
+// Metadados v12.2: 3 Módulos, 10 Níveis, 61 Cenários (720 frases), Medalhas, Pegadinhas e Pronúncia
+window.TOTAL_SCENARIOS = 61;
+window.TOTAL_LEVELS = 10;
 window.LEVEL_RANGES = {
   "1": {
     "firstId": 1,
@@ -36,13 +36,28 @@ window.LEVEL_RANGES = {
     "firstId": 45,
     "lastId": 49,
     "count": 5
+  },
+  "8": {
+    "firstId": 50,
+    "lastId": 52,
+    "count": 3
+  },
+  "9": {
+    "firstId": 53,
+    "lastId": 57,
+    "count": 5
+  },
+  "10": {
+    "firstId": 58,
+    "lastId": 61,
+    "count": 4
   }
 };
 
 window.MODULES_META = [
   { id: 'iniciante', label: '🟢 Iniciante', levels: [1, 2], desc: 'Base essencial para se virar em viagens e no dia a dia' },
   { id: 'intermediario', label: '🟡 Intermediário', levels: [3, 4, 5, 6], desc: 'Conversas completas, trabalho, entrevistas e imprevistos' },
-  { id: 'avancado', label: '🔴 Avançado', levels: [7], desc: 'Phrasal Verbs e inglês natural de nativos' }
+  { id: 'avancado', label: '🔴 Avançado', levels: [7, 8, 9, 10], desc: 'Phrasal Verbs, contrações reais, negociação, imprevistos e fluência de nativos' }
 ];
 
 window.LEVELS_META = {
@@ -52,7 +67,10 @@ window.LEVELS_META = {
   "4": "Vida Social, Trabalho e Imprevistos",
   "5": "Carreira, Entrevistas e Trânsito",
   "6": "Vida no Exterior e Conversação Avançada",
-  "7": "Phrasal Verbs na Prática"
+  "7": "Phrasal Verbs na Prática",
+  "8": "Contrações, Ritmo e Fala Natural",
+  "9": "Negociação, Imprevistos, Saúde e Contratos",
+  "10": "Opinião, Histórias, Gírias e Apresentações"
 };
 
 window.MEDALS_META = {
@@ -62,7 +80,10 @@ window.MEDALS_META = {
   "4": { icon: "💬", name: "Comunicador" },
   "5": { icon: "💼", name: "Profissional" },
   "6": { icon: "🌍", name: "Cidadão Global" },
-  "7": { icon: "🔥", name: "Mestre dos Phrasal Verbs" }
+  "7": { icon: "🔥", name: "Mestre dos Phrasal Verbs" },
+  "8": { icon: "🎙️", name: "Fala Natural" },
+  "9": { icon: "🤝", name: "Estrategista Global" },
+  "10": { icon: "🏆", name: "Fluência Real" }
 };
 
 window.FALSE_FRIENDS = [
@@ -228,5 +249,17 @@ window.PRONUNCIATION_GUIDE = [
     "word": "mortgage",
     "read": "mór-guidj",
     "note": "hipoteca (o 't' é mudo)"
-  }
+  },
+  {"word": "gonna", "read": "gâ-na", "note": "going to (fala informal)"},
+  {"word": "wanna", "read": "uó-na", "note": "want to / want a (fala informal)"},
+  {"word": "gotta", "read": "gó-ra / gó-ta", "note": "(have) got to"},
+  {"word": "kinda", "read": "káin-da", "note": "kind of (meio que)"},
+  {"word": "sorta", "read": "sór-ta", "note": "sort of (tipo / meio)"},
+  {"word": "should've", "read": "shú-dâv", "note": "should have (soa quase 'shoulda')"},
+  {"word": "could've", "read": "cú-dâv", "note": "could have (soa quase 'coulda')"},
+  {"word": "would've", "read": "wú-dâv", "note": "would have (soa quase 'woulda')"},
+  {"word": "might've", "read": "mái-tâv", "note": "might have (talvez tenha)"},
+  {"word": "wouldn't've", "read": "wú-dnt-âv", "note": "would not have (não teria)"},
+  {"word": "couldn't've", "read": "cú-dnt-âv", "note": "could not have (não poderia ter)"},
+  {"word": "shouldn't've", "read": "shú-dnt-âv", "note": "should not have (não deveria ter)"}
 ];

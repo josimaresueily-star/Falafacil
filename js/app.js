@@ -460,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=12.1`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=12.2`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -624,6 +624,7 @@
   function normalizeText(str) {
     return (str || '')
       .toLowerCase()
+      .replace(/[—–]/g, ' ')
       .replace(/[.,!?;:'"’`-]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -727,6 +728,12 @@
             reviewFrom: rev.fromTitle
           });
         });
+    }
+
+    if (Array.isArray(scenario.quiz) && scenario.quiz.length) {
+      scenario.quiz.forEach((q) => {
+        queue.push({ method: 'quiz', quiz: q, isReview: false, isRetry: false });
+      });
     }
 
     return shuffle(queue);
@@ -1619,13 +1626,16 @@
           <button class="icon-btn" id="btn-play-kw">🔊</button>
           <span class="visual-phrase">${item.en}</span>
         </div>
+        ${item.note ? `<div class="muted" style="font-size:0.8rem;margin-top:6px;">${item.note}</div>` : ''}
         ${getPronunciationHints(item.en)}
       </div>
+      ${lesson.subIndex === 0 && lesson.scenario.proTip ? `<div class="pron-pill-box" style="margin-bottom:12px;">💡 <strong>Dica Pro:</strong> ${lesson.scenario.proTip}</div>` : ''}
       <div class="options-grid" id="kw-options"></div>
     `;
 
-    window.AppSpeech.speak(item.en);
-    document.getElementById('btn-play-kw').addEventListener('click', () => window.AppSpeech.speak(item.en));
+    const kwSpeakText = item.speak || item.en;
+    window.AppSpeech.speak(kwSpeakText);
+    document.getElementById('btn-play-kw').addEventListener('click', () => window.AppSpeech.speak(kwSpeakText));
 
     const optContainer = document.getElementById('kw-options');
     options.forEach((opt) => {
@@ -2031,6 +2041,53 @@
         else if (isCheckpoint) renderCheckpointStep();
         else renderLessonStep();
       }
+    }
+
+    // DESAFIO AVANÇADO (MÚLTIPLA ESCOLHA)
+    if (task.method === 'quiz' && task.quiz) {
+      const q = task.quiz;
+      const opts = shuffle(q.options);
+      const correctOpt = q.options.find((o) => o.correct);
+
+      body.innerHTML = `
+        <span class="method-badge">🧠 Desafio Avançado • ${num}/${total}</span>
+        ${retryTag}
+        <h2 class="lesson-prompt-title">${q.prompt}</h2>
+        <div class="options-grid" id="fp-quiz-options"></div>
+      `;
+
+      const optContainer = document.getElementById('fp-quiz-options');
+      opts.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => {
+          if (optContainer.dataset.locked) return;
+          optContainer.dataset.locked = '1';
+          lesson.totalChecks++;
+
+          if (opt.correct) {
+            btn.classList.add('correct');
+            sfxCoin();
+          } else {
+            btn.classList.add('wrong');
+            sfxError();
+            lesson.errors++;
+            requeueTask();
+          }
+
+          footer.innerHTML = `
+            <div class="feedback-banner ${opt.correct ? 'ok' : 'err'}">
+              <strong>${opt.correct ? 'Mandou bem! 🎯' : 'Quase! Essa questão voltará no fim.'}</strong>
+              ${!opt.correct && correctOpt ? `<p style="margin-top:4px;">Resposta certa: ${correctOpt.text}</p>` : ''}
+            </div>
+            <button class="btn-green" id="btn-next-quiz">Próximo</button>
+          `;
+          document.getElementById('btn-next-quiz').addEventListener('click', advance);
+        });
+        optContainer.appendChild(btn);
+      });
+      return;
     }
 
     // COMBINE O ÁUDIO
@@ -2800,7 +2857,7 @@
     return allPhrases.filter((p) => {
       if (scenId !== 'all' && String(p.scenarioId) !== scenId) return false;
       if (phraseFilter === 'fav' && !state.favorites.includes(p.en)) return false;
-      if (['1', '2', '3', '4', '5', '6', '7'].includes(phraseFilter) && String(p.level) !== phraseFilter) return false;
+      if (/^\d+$/.test(phraseFilter) && String(p.level) !== phraseFilter) return false;
       if (q && !p.en.toLowerCase().includes(q) && !p.pt.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) {
         return false;
       }
@@ -3452,7 +3509,7 @@
         window.AppStorage.save(state);
         devInput.value = '';
         devMsg.style.color = '#86efac';
-        devMsg.textContent = '✅ Todos os 49 cenários e 7 níveis foram desbloqueados para teste!';
+        devMsg.textContent = `✅ Todos os ${window.TOTAL_SCENARIOS} cenários e ${window.TOTAL_LEVELS} níveis foram desbloqueados para teste!`;
         renderDevPanel();
         renderTrail();
       } else {
@@ -3484,7 +3541,7 @@
       devPanel.classList.remove('hidden');
       pwRow.classList.add('hidden');
       lockBtn.classList.remove('hidden');
-      statusText.textContent = 'Modo Teste ATIVO — todas as 49 lições e 7 níveis estão liberados.';
+      statusText.textContent = `Modo Teste ATIVO — todas as ${window.TOTAL_SCENARIOS} lições e ${window.TOTAL_LEVELS} níveis estão liberados.`;
     } else {
       pwRow.classList.remove('hidden');
       lockBtn.classList.add('hidden');
