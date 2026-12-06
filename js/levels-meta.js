@@ -1,5 +1,5 @@
-// Metadados v12.2: 3 Módulos, 10 Níveis, 61 Cenários (720 frases), Medalhas, Pegadinhas e Pronúncia
-window.TOTAL_SCENARIOS = 61;
+// Metadados v13.0: 3 Módulos, 10 Níveis, 65 Cenários (768 frases), Cenas em Quadrinhos, 10 Guias, Medalhas e Pronúncia
+window.TOTAL_SCENARIOS = 65;
 window.TOTAL_LEVELS = 10;
 window.LEVEL_RANGES = {
   "1": {
@@ -9,47 +9,47 @@ window.LEVEL_RANGES = {
   },
   "2": {
     "firstId": 9,
-    "lastId": 15,
-    "count": 7
+    "lastId": 16,
+    "count": 8
   },
   "3": {
-    "firstId": 16,
-    "lastId": 24,
-    "count": 9
+    "firstId": 17,
+    "lastId": 26,
+    "count": 10
   },
   "4": {
-    "firstId": 25,
-    "lastId": 31,
+    "firstId": 27,
+    "lastId": 33,
     "count": 7
   },
   "5": {
-    "firstId": 32,
-    "lastId": 39,
-    "count": 8
+    "firstId": 34,
+    "lastId": 42,
+    "count": 9
   },
   "6": {
-    "firstId": 40,
-    "lastId": 44,
-    "count": 5
+    "firstId": 43,
+    "lastId": 48,
+    "count": 6
   },
   "7": {
-    "firstId": 45,
-    "lastId": 49,
+    "firstId": 49,
+    "lastId": 53,
     "count": 5
   },
   "8": {
-    "firstId": 50,
-    "lastId": 52,
+    "firstId": 54,
+    "lastId": 56,
     "count": 3
   },
   "9": {
-    "firstId": 53,
-    "lastId": 57,
+    "firstId": 57,
+    "lastId": 61,
     "count": 5
   },
   "10": {
-    "firstId": 58,
-    "lastId": 61,
+    "firstId": 62,
+    "lastId": 65,
     "count": 4
   }
 };
@@ -68,7 +68,7 @@ window.LEVELS_META = {
   "5": "Carreira, Entrevistas e Trânsito",
   "6": "Vida no Exterior e Conversação Avançada",
   "7": "Phrasal Verbs na Prática",
-  "8": "Contrações, Ritmo e Fala Natural",
+  "8": "Contrações, Fala Natural e Tom",
   "9": "Negociação, Imprevistos, Saúde e Contratos",
   "10": "Opinião, Histórias, Gírias e Apresentações"
 };

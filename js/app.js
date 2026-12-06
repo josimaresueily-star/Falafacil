@@ -460,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=12.4`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.0`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -499,6 +499,8 @@
     bindPhrasebook();
     bindSettings();
     bindLessonModal();
+    bindGuidesAndSceneModals();
+    updateGuidesNavBadge();
 
     // Baixa automaticamente apenas o Nível 1 na primeira vez
     if (!window.AppStorage.isLevelDownloaded(1)) {
@@ -793,6 +795,7 @@
         document.getElementById('view-' + view).classList.add('active');
         if (view === 'practice') renderErrorsList();
         if (view === 'phrasebook') renderPhrasebook();
+        if (view === 'guides') renderGuides();
         if (view === 'settings') renderSettings();
       });
     });
@@ -1568,6 +1571,7 @@
   // Salva progresso ao concluir cada fase (1 a 4), toca cascata de moedas e exibe +1 estrela
   function completePhase(completedStep) {
     const scen = lesson.scenario;
+    const prevTotalStars = window.AppStorage.getTotalStars(state);
     const prevStars = state.completedLessons[scen.id] || 0;
     const newStars = Math.min(5, Math.max(prevStars, completedStep));
     const gained = Math.max(0, newStars - prevStars);
@@ -1575,10 +1579,12 @@
     if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
     state = window.AppStorage.recordStudy(state, 1);
     notifyStreakBonusIfAny();
+    checkNewGuideUnlocks(prevTotalStars);
 
     renderTopBar();
     renderTrail();
     renderSettings();
+    updateGuidesNavBadge();
 
     window.AppSpeech.stop();
     sfxShower();
@@ -1886,38 +1892,51 @@
   // ETAPA 4: Mini-Diálogo Real (com botão "🙈 Ocultar tradução")
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
+    const sceneUrl = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
 
     body.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div class="dialogue-top-bar">
         <span class="method-badge" style="margin-bottom:0;">💬 Diálogo ${lesson.subIndex + 1}/${lesson.dialogueQueue.length}</span>
-        <button class="btn-circle" id="btn-toggle-sub" style="padding:5px 11px;font-size:0.75rem;">
-          ${hideDialoguePt ? '👁️ Mostrar tradução' : '🙈 Ocultar tradução'}
-        </button>
+        <div class="dialogue-top-actions">
+          ${sceneUrl ? `<button type="button" class="btn-circle" id="btn-view-scene" style="padding:5px 10px;font-size:0.74rem;">🖼️ Ver cena</button>` : ''}
+          <button type="button" class="btn-circle" id="btn-toggle-sub" style="padding:5px 10px;font-size:0.74rem;">
+            ${hideDialoguePt ? '👁️ Tradução' : '🙈 Ocultar PT'}
+          </button>
+        </div>
       </div>
       ${retryBadge}
       <h2 class="lesson-prompt-title">Mini-Diálogo Real</h2>
-      <div class="chat-box" id="chat-box"></div>
+      <div class="chat-box${sceneUrl ? ' has-scene' : ''}" id="chat-box"${sceneUrl ? ` style="background-image:url('${sceneUrl}');"` : ''}></div>
       <div class="options-grid" id="dialogue-options"></div>
       <button class="btn-dialogue-mic" id="btn-dialogue-mic">🎙️ Ou responda falando no microfone</button>
       <div id="dialogue-mic-status" class="speech-result hidden"></div>
     `;
 
+    const viewSceneBtn = document.getElementById('btn-view-scene');
+    if (viewSceneBtn && sceneUrl) {
+      viewSceneBtn.addEventListener('click', () => {
+        openSceneViewer(sceneUrl, `🖼️ ${lesson.scenario.title}`);
+      });
+    }
+
     document.getElementById('btn-toggle-sub').addEventListener('click', () => {
       hideDialoguePt = !hideDialoguePt;
-      const hintEl = document.getElementById('npc-pt-hint');
+      body.querySelectorAll('.chat-hint-pt').forEach((el) => el.classList.toggle('hidden', hideDialoguePt));
       const btn = document.getElementById('btn-toggle-sub');
-      if (hintEl) hintEl.classList.toggle('hidden', hideDialoguePt);
-      btn.textContent = hideDialoguePt ? '👁️ Mostrar tradução' : '🙈 Ocultar tradução';
+      btn.textContent = hideDialoguePt ? '👁️ Tradução' : '🙈 Ocultar PT';
     });
 
     const chatBox = document.getElementById('chat-box');
     lesson.chatHistory.forEach((msg) => {
       const b = document.createElement('div');
       b.className = 'chat-bubble ' + (msg.isUser ? 'chat-user' : 'chat-npc');
-      b.textContent = msg.text;
+      b.innerHTML = `
+        <div>${msg.text}</div>
+        ${msg.pt ? `<div class="chat-hint-pt ${hideDialoguePt ? 'hidden' : ''}">${msg.pt}</div>` : ''}
+      `;
       chatBox.appendChild(b);
     });
 
@@ -2002,14 +2021,23 @@
 
         const correctOpt = turn.options.find((o) => o.correct);
         if (opt.correct) {
-          lesson.chatHistory.push({ isUser: false, text: turn.en });
-          lesson.chatHistory.push({ isUser: true, text: correctOpt.en });
+          lesson.chatHistory.push({ isUser: false, text: turn.en, pt: turn.pt || '' });
+          lesson.chatHistory.push({ isUser: true, text: correctOpt.en, pt: correctOpt.pt || '' });
+          const userBubble = document.createElement('div');
+          userBubble.className = 'chat-bubble chat-user';
+          userBubble.innerHTML = `
+            <div>${correctOpt.en}</div>
+            ${correctOpt.pt ? `<div class="chat-hint-pt ${hideDialoguePt ? 'hidden' : ''}">${correctOpt.pt}</div>` : ''}
+          `;
+          chatBox.appendChild(userBubble);
+          chatBox.scrollTop = chatBox.scrollHeight;
         }
 
         footer.innerHTML = `
           <div class="feedback-banner ${opt.correct ? 'ok' : 'err'}">
             <strong>${opt.correct ? 'Boa resposta!' : 'Melhor resposta (voltará no fim):'}</strong>
             <p style="margin-top:4px;">${correctOpt.en}</p>
+            ${correctOpt.pt ? `<p style="margin-top:3px;font-size:0.8rem;opacity:0.86;">🇧🇷 ${correctOpt.pt}</p>` : ''}
           </div>
           <button class="btn-green" id="btn-next-dialogue">
             ${lesson.subIndex + 1 < lesson.dialogueQueue.length ? 'Continuar conversa' : 'Ir para Prática Final Aleatória ⚡'}
@@ -2489,6 +2517,7 @@
     const currentScenario = lesson.scenario;
     const stars = 5;
 
+    const prevTotalStars = window.AppStorage.getTotalStars(state);
     const prevStars = state.completedLessons[currentScenario.id] || 0;
     const gained = Math.max(0, 5 - prevStars);
     state.completedLessons[currentScenario.id] = 5;
@@ -2496,6 +2525,8 @@
     window.AppStorage.scheduleScenarioReview(state, currentScenario.id);
     state = window.AppStorage.recordStudy(state, 2);
     notifyStreakBonusIfAny();
+    checkNewGuideUnlocks(prevTotalStars);
+    updateGuidesNavBadge();
 
     window.AppSpeech.stop();
     sfxJackpot();
@@ -2941,7 +2972,312 @@
     });
   }
 
-  /* ==================== TAB 4: AJUSTES, MEDALHAS E BACKUP ==================== */
+  /* ==================== TAB 4: GUIAS E APÊNDICES (A–J) + VISUALIZADOR DE CENA ==================== */
+  function openSceneViewer(sceneUrl, titleText) {
+    const modal = document.getElementById('scene-modal');
+    const img = document.getElementById('scene-modal-img');
+    const title = document.getElementById('scene-modal-title');
+    if (!modal || !img) return;
+    img.src = sceneUrl;
+    if (title) title.textContent = titleText || '🖼️ Cena do Diálogo';
+    modal.classList.remove('hidden');
+  }
+
+  function bindGuidesAndSceneModals() {
+    const closeGuide = document.getElementById('btn-close-guide');
+    if (closeGuide) {
+      closeGuide.addEventListener('click', () => {
+        window.AppSpeech.stop();
+        document.getElementById('guide-modal').classList.add('hidden');
+      });
+    }
+    const closeScene = document.getElementById('btn-close-scene');
+    const backScene = document.getElementById('btn-scene-back');
+    const hideScene = () => {
+      const m = document.getElementById('scene-modal');
+      if (m) m.classList.add('hidden');
+    };
+    if (closeScene) closeScene.addEventListener('click', hideScene);
+    if (backScene) backScene.addEventListener('click', hideScene);
+  }
+
+  function isGuideUnlocked(guide) {
+    if (state.unlockAll) return true;
+    const totalStars = window.AppStorage.getTotalStars(state);
+    return totalStars >= (Number(guide.unlockStars) || 0);
+  }
+
+  function getUnseenUnlockedGuides() {
+    const guides = window.GUIDES_META || [];
+    const seen = Array.isArray(state.seenUnlockedGuides) ? state.seenUnlockedGuides : [];
+    return guides.filter((g) => (Number(g.unlockStars) || 0) > 0 && isGuideUnlocked(g) && !seen.includes(g.id));
+  }
+
+  function updateGuidesNavBadge() {
+    const dot = document.getElementById('guides-nav-dot');
+    if (!dot) return;
+    const unseen = getUnseenUnlockedGuides();
+    dot.classList.toggle('hidden', unseen.length === 0);
+  }
+
+  function checkNewGuideUnlocks(prevTotalStars) {
+    const guides = window.GUIDES_META || [];
+    const curTotalStars = window.AppStorage.getTotalStars(state);
+    const newlyUnlocked = guides.filter((g) => {
+      const req = Number(g.unlockStars) || 0;
+      return req > 0 && prevTotalStars < req && curTotalStars >= req;
+    });
+    if (newlyUnlocked.length > 0) {
+      const g = newlyUnlocked[0];
+      setTimeout(() => {
+        showToast(`📚 Novo guia liberado: ${g.icon} ${g.title}! Veja na aba Guias.`);
+      }, 600);
+    }
+  }
+
+  function renderGuides() {
+    const guides = window.GUIDES_META || [];
+    const totalStars = window.AppStorage.getTotalStars(state);
+    const unlockedCount = guides.filter((g) => isGuideUnlocked(g)).length;
+    const nextLocked = guides.find((g) => !isGuideUnlocked(g));
+    const seen = Array.isArray(state.seenUnlockedGuides) ? state.seenUnlockedGuides : [];
+
+    const pill = document.getElementById('guides-stars-pill');
+    const lbl = document.getElementById('guides-unlocked-label');
+    const nextLbl = document.getElementById('guides-next-label');
+    const fill = document.getElementById('guides-progress-fill');
+    if (pill) pill.textContent = `⭐ ${totalStars}`;
+    if (lbl) lbl.textContent = `📚 ${unlockedCount} de ${guides.length} guias liberados`;
+    if (nextLbl) {
+      if (nextLocked) {
+        const missing = Math.max(1, (Number(nextLocked.unlockStars) || 0) - totalStars);
+        nextLbl.textContent = `Próximo em +${missing} ⭐`;
+      } else {
+        nextLbl.textContent = '🎉 Todos liberados!';
+      }
+    }
+    if (fill) {
+      const pct = guides.length ? Math.round((unlockedCount / guides.length) * 100) : 0;
+      fill.style.width = `${pct}%`;
+    }
+
+    const grid = document.getElementById('guides-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    guides.forEach((guide) => {
+      const unlocked = isGuideUnlocked(guide);
+      const isNew = unlocked && (Number(guide.unlockStars) || 0) > 0 && !seen.includes(guide.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'guide-card ' + (unlocked ? 'unlocked' : 'locked') + (isNew ? ' is-new' : '');
+
+      const rightBadge = unlocked
+        ? '<span class="guide-open-arrow">›</span>'
+        : `<span class="guide-lock-pill">🔒 ${guide.unlockStars} ⭐</span>`;
+
+      btn.innerHTML = `
+        <div class="guide-card-icon">${unlocked ? guide.icon : '🔒'}</div>
+        <div class="guide-card-info">
+          <div class="guide-card-top">
+            <span class="guide-code-pill">${guide.code}</span>
+            ${isNew ? '<span class="guide-new-pill">✨ NOVO</span>' : ''}
+          </div>
+          <strong class="guide-card-title">${guide.title}</strong>
+          <div class="guide-card-sub">${guide.subtitle}</div>
+        </div>
+        ${rightBadge}
+      `;
+
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          const faltam = Math.max(1, (Number(guide.unlockStars) || 0) - totalStars);
+          showToast(`🔒 Faltam ${faltam} ⭐ para desbloquear ${guide.code} (${guide.title}).`);
+          return;
+        }
+        if (!seen.includes(guide.id)) {
+          state.seenUnlockedGuides = [...seen, guide.id];
+          window.AppStorage.save(state);
+          updateGuidesNavBadge();
+          renderGuides();
+        }
+        openGuideModal(guide);
+      });
+
+      grid.appendChild(btn);
+    });
+  }
+
+  function openGuideModal(guide) {
+    const modal = document.getElementById('guide-modal');
+    const titleEl = document.getElementById('guide-modal-title');
+    const codeEl = document.getElementById('guide-modal-code');
+    const body = document.getElementById('guide-modal-body');
+    if (!modal || !body) return;
+
+    if (titleEl) titleEl.textContent = `${guide.icon} ${guide.title}`;
+    if (codeEl) codeEl.textContent = guide.code;
+    body.innerHTML = '';
+
+    if (guide.type === 'progress_map') {
+      renderGuideProgressMap(body);
+      modal.classList.remove('hidden');
+      return;
+    }
+
+    if (guide.intro) {
+      const intro = document.createElement('div');
+      intro.className = 'guide-intro-box';
+      intro.textContent = guide.intro;
+      body.appendChild(intro);
+    }
+
+    (guide.sections || []).forEach((sec) => {
+      const h = document.createElement('h3');
+      h.className = 'guide-sec-title';
+      h.textContent = sec.title;
+      body.appendChild(h);
+
+      if (sec.compactGrid) {
+        const grid = document.createElement('div');
+        grid.className = 'guide-num-grid';
+        sec.rows.forEach((r) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'guide-num-item';
+          item.innerHTML = `<span><strong>${r[0]}</strong> • ${r[1]}</span><span>🔊</span>`;
+          item.addEventListener('click', () => window.AppSpeech.speak(r[1]));
+          grid.appendChild(item);
+        });
+        body.appendChild(grid);
+        return;
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'guide-table-wrap';
+      const tbl = document.createElement('table');
+      tbl.className = 'guide-table';
+
+      const hasSpeak = typeof sec.speakCol === 'number';
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      sec.headers.forEach((hd) => {
+        const th = document.createElement('th');
+        th.textContent = hd;
+        hr.appendChild(th);
+      });
+      if (hasSpeak) {
+        const th = document.createElement('th');
+        th.textContent = '🔊';
+        th.style.width = '40px';
+        hr.appendChild(th);
+      }
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      sec.rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        r.forEach((cell, cIdx) => {
+          const td = document.createElement('td');
+          if (cIdx === 0) {
+            const strong = document.createElement('strong');
+            strong.textContent = cell;
+            td.appendChild(strong);
+          } else {
+            td.textContent = cell;
+          }
+          tr.appendChild(td);
+        });
+        if (hasSpeak) {
+          const td = document.createElement('td');
+          const sBtn = document.createElement('button');
+          sBtn.type = 'button';
+          sBtn.className = 'guide-speak-btn';
+          sBtn.textContent = '🔊';
+          const speakRaw = String(r[sec.speakCol] || '').split('/')[0].replace(/\(.*?\)/g, '').trim();
+          sBtn.addEventListener('click', () => window.AppSpeech.speak(speakRaw));
+          td.appendChild(sBtn);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      body.appendChild(wrap);
+    });
+
+    if (guide.tips && Array.isArray(guide.tips.bullets) && guide.tips.bullets.length) {
+      const box = document.createElement('div');
+      box.className = 'guide-tips-box';
+      const title = document.createElement('strong');
+      title.textContent = guide.tips.title || '💡 Dicas Práticas';
+      box.appendChild(title);
+      const ul = document.createElement('ul');
+      guide.tips.bullets.forEach((b) => {
+        const li = document.createElement('li');
+        li.textContent = b;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      body.appendChild(box);
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  function renderGuideProgressMap(container) {
+    const catalog = window.SCENARIOS_CATALOG || [];
+    const total = catalog.length || window.TOTAL_SCENARIOS;
+    const completedCount = catalog.filter((s) => (state.completedLessons[s.id] || 0) >= 5).length;
+    const pct = total ? Math.round((completedCount / total) * 100) : 0;
+
+    const sum = document.createElement('div');
+    sum.className = 'pmap-summary';
+    sum.innerHTML = `
+      <div style="font-size:1.55rem;font-weight:900;color:#fff;">${completedCount} / ${total} cenários dominados (${pct}%)</div>
+      <p class="muted" style="margin-top:4px;font-size:0.78rem;">Cada cenário é marcado automaticamente ao conquistar 5 ⭐ no app.</p>
+      <div class="goal-track" style="margin-top:10px;">
+        <div class="goal-fill" style="width:${pct}%;background:linear-gradient(90deg,#22c55e,#3b82f6);"></div>
+      </div>
+    `;
+    container.appendChild(sum);
+
+    for (let lvl = 1; lvl <= window.TOTAL_LEVELS; lvl++) {
+      const items = catalog.filter((s) => s.level === lvl);
+      if (!items.length) continue;
+      const doneInLvl = items.filter((s) => (state.completedLessons[s.id] || 0) >= 5).length;
+
+      const block = document.createElement('div');
+      block.className = 'pmap-level-block';
+      block.innerHTML = `
+        <div class="pmap-level-head">
+          <span>Nível ${lvl} — ${window.LEVELS_META[lvl] || ''}</span>
+          <span>${doneInLvl}/${items.length}</span>
+        </div>
+      `;
+
+      const list = document.createElement('div');
+      list.className = 'pmap-list';
+      items.forEach((s) => {
+        const stars = Math.min(5, Number(state.completedLessons[s.id]) || 0);
+        const done = stars >= 5;
+        const row = document.createElement('div');
+        row.className = 'pmap-row' + (done ? ' done' : '');
+        row.innerHTML = `
+          <span class="pmap-check">${done ? '✅' : stars > 0 ? '🟡' : '⬜'}</span>
+          <span class="pmap-title">${String(s.id).padStart(2, '0')}. ${s.emoji} ${s.title}</span>
+          <span class="pmap-stars">${stars}/5 ⭐</span>
+        `;
+        list.appendChild(row);
+      });
+
+      block.appendChild(list);
+      container.appendChild(block);
+    }
+  }
+
+  /* ==================== TAB 5: AJUSTES, MEDALHAS E BACKUP ==================== */
   // ==================== RANKING SEMANAL (ATIVADO POR PADRÃO, OPCIONAL) ====================
   function bindRankingModal() {
     const closeBtn = document.getElementById('btn-close-ranking');
@@ -3605,6 +3941,7 @@
         devMsg.textContent = `✅ Todos os ${window.TOTAL_SCENARIOS} cenários e ${window.TOTAL_LEVELS} níveis foram desbloqueados para teste!`;
         renderDevPanel();
         renderTrail();
+        updateGuidesNavBadge();
       } else {
         devMsg.style.color = '#fca5a5';
         devMsg.textContent = '❌ Senha incorreta.';

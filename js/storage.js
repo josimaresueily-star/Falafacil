@@ -1,8 +1,8 @@
-// FalaFácil v12.4 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
+// FalaFácil v13.0 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '12.4';
+const CURRENT_DATA_VERSION = '13.0';
 
 const REVIEW_INTERVALS = [3, 7, 15, 30];
 
@@ -88,7 +88,9 @@ const DEFAULT_STATE = {
   notifTimes: ['08:00', '20:00'],
   notifLastLocalShownKey: '',
 
-  v12DefaultsApplied: true
+  v12DefaultsApplied: true,
+  v13IdsMigrated: true,
+  seenUnlockedGuides: []
 };
 
 window.AppStorage = {
@@ -200,6 +202,42 @@ window.AppStorage = {
         }
         parsed.v12DefaultsApplied = true;
         changed = true;
+      }
+
+      // Migração única v12.x -> v13.0: ajusta IDs após inserção dos 4 novos cenários (16, 20, 38, 45)
+      if (!savedObj.v13IdsMigrated) {
+        const mapOldId = (id) => {
+          const n = Number(id);
+          if (!Number.isFinite(n) || n <= 15) return n;
+          if (n <= 18) return n + 1;
+          if (n <= 35) return n + 2;
+          if (n <= 41) return n + 3;
+          return n + 4;
+        };
+        if (savedObj.completedLessons && Object.keys(savedObj.completedLessons).length) {
+          const remapped = {};
+          Object.entries(savedObj.completedLessons).forEach(([k, v]) => {
+            remapped[String(mapOldId(k))] = v;
+          });
+          parsed.completedLessons = remapped;
+        }
+        if (savedObj.reviewSchedule && Object.keys(savedObj.reviewSchedule).length) {
+          const remappedRev = {};
+          Object.entries(savedObj.reviewSchedule).forEach(([k, v]) => {
+            remappedRev[String(mapOldId(k))] = v;
+          });
+          parsed.reviewSchedule = remappedRev;
+        }
+        if (Array.isArray(savedObj.frequentErrors) && savedObj.frequentErrors.length) {
+          parsed.frequentErrors = savedObj.frequentErrors.map((e) =>
+            e && e.scenarioId ? { ...e, scenarioId: mapOldId(e.scenarioId) } : e
+          );
+        }
+        parsed.v13IdsMigrated = true;
+        changed = true;
+      }
+      if (!Array.isArray(parsed.seenUnlockedGuides)) {
+        parsed.seenUnlockedGuides = [];
       }
 
       const today = getTodayISO();
