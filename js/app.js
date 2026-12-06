@@ -1892,7 +1892,7 @@
   // ETAPA 4: Mini-Diálogo Real (com botão "🙈 Ocultar tradução")
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
-    const sceneUrl = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene : '';
+    const sceneUrl = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
