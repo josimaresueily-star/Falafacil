@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=12.2" />
+  <link rel="stylesheet" href="/css/styles.css?v=12.3" />
 </head>
 <body>
   <div id="app">
@@ -68,7 +68,26 @@
           <div id="home-greeting" class="home-greeting hidden"></div>
           <div class="hero-quick-row">
             <button class="btn-quick-workout" id="btn-quick-workout">⚡ Treino Rápido (3 min)</button>
-            <button class="btn-ranking-mini" id="btn-open-ranking" title="Ver Ranking Semanal">🏆</button>
+            <button type="button" class="btn-ranking-mini" id="btn-open-ranking" title="Abrir Ranking Semanal" aria-expanded="false" aria-controls="home-ranking-bubble">🏆</button>
+          </div>
+
+          <!-- Balão do Ranking Semanal na Tela Inicial -->
+          <div id="home-ranking-bubble" class="home-ranking-bubble hidden" role="region" aria-label="Ranking Semanal">
+            <div class="home-ranking-bubble-head">
+              <div>
+                <strong class="home-ranking-title">🏆 Ranking Semanal</strong>
+                <p id="home-ranking-week" class="muted home-ranking-week">Semana atual • Reinicia toda segunda</p>
+              </div>
+              <div class="home-ranking-head-actions">
+                <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-refresh" title="Atualizar ranking">🔄</button>
+                <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-close" title="Fechar">✕</button>
+              </div>
+            </div>
+            <div id="home-ranking-mystats" class="home-ranking-mystats">⭐ 0 estrelas esta semana • 🔥 0d</div>
+            <div id="home-ranking-list" class="ranking-list home-ranking-list"></div>
+            <div class="home-ranking-footer">
+              <button type="button" class="btn-secondary home-ranking-full-btn" id="btn-home-ranking-full">Ver ranking completo</button>
+            </div>
           </div>
           <button class="btn-due-reviews hidden" id="btn-due-reviews">🧠 1 revisão pronta hoje • 1 min</button>
           <button class="btn-notif-prompt hidden" id="btn-home-notif-auth">🔔 Toque para autorizar lembretes diários (08:00 e 20:00)</button>
@@ -238,13 +257,29 @@
             <span class="stat-label">Cenários dominados</span>
           </div>
           <div class="stat-box">
-            <span class="stat-value" id="stat-stars">0/245</span>
+            <span class="stat-value" id="stat-stars">0/305</span>
             <span class="stat-label">Estrelas ganhas</span>
           </div>
           <div class="stat-box">
             <span class="stat-value" id="stat-favs">0</span>
             <span class="stat-label">Frases salvas</span>
           </div>
+        </div>
+
+        <!-- Ranking Semanal (Ativado por padrão — clique em Desativar se quiser ficar oculto) -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="display:block;">🏅 Ranking Semanal</strong>
+              <p class="muted" id="ranking-week-label">Suas estrelas desta semana: ⭐ 0</p>
+            </div>
+            <select id="select-ranking-optin" style="width:auto;">
+              <option value="on" selected>🌍 Ativado</option>
+              <option value="off">🔒 Desativar</option>
+            </select>
+          </div>
+          <button class="btn-secondary" id="btn-settings-open-ranking" style="width:100%;">🏆 Abrir Ranking Semanal</button>
+          <p id="ranking-optin-msg" class="muted" style="margin-top:6px;text-align:center;"></p>
         </div>
 
         <!-- Escudo de Ofensiva & Estrelas Bônus -->
@@ -303,22 +338,6 @@
             </select>
           </div>
           <button class="btn-secondary" id="btn-start-review-now" style="width:100%;">🔄 Fazer revisão rápida agora (1 min)</button>
-        </div>
-
-        <!-- Ranking Semanal (Ativado por padrão — clique em Desativar se quiser ficar oculto) -->
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-            <div>
-              <strong style="display:block;">🏅 Ranking Semanal</strong>
-              <p class="muted" id="ranking-week-label">Suas estrelas desta semana: ⭐ 0</p>
-            </div>
-            <select id="select-ranking-optin" style="width:auto;">
-              <option value="on" selected>🌍 Ativado</option>
-              <option value="off">🔒 Desativar</option>
-            </select>
-          </div>
-          <button class="btn-secondary" id="btn-settings-open-ranking" style="width:100%;">🏆 Abrir Ranking Semanal</button>
-          <p id="ranking-optin-msg" class="muted" style="margin-top:6px;text-align:center;"></p>
         </div>
 
         <!-- Notificações Diárias (Ativadas por padrão — clique em Desativar se não quiser) -->
@@ -486,7 +505,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v12.2</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v12.3</p>
       </section>
     </main>
 
@@ -565,13 +584,13 @@
     </div>
   </div>
 
-  <script src="/js/levels-meta.js?v=12.2"></script>
-  <script src="/js/supabase-config.js?v=12.2"></script>
-  <script src="/js/cloud.js?v=12.2"></script>
-  <script src="/js/storage.js?v=12.2"></script>
-  <script src="/js/sfx.js?v=12.2"></script>
-  <script src="/js/speech.js?v=12.2"></script>
-  <script src="/js/app.js?v=12.2"></script>
+  <script src="/js/levels-meta.js?v=12.3"></script>
+  <script src="/js/supabase-config.js?v=12.3"></script>
+  <script src="/js/cloud.js?v=12.3"></script>
+  <script src="/js/storage.js?v=12.3"></script>
+  <script src="/js/sfx.js?v=12.3"></script>
+  <script src="/js/speech.js?v=12.3"></script>
+  <script src="/js/app.js?v=12.3"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
