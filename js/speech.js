@@ -118,7 +118,7 @@
 
     similarity(target, spoken) {
       const clean = (s) =>
-        s.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
+        (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
       const tWords = clean(target);
       const sWords = clean(spoken);
       if (!tWords.length) return 0;

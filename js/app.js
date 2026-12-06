@@ -460,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=12.3`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=12.4`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -623,6 +623,8 @@
 
   function normalizeText(str) {
     return (str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[—–]/g, ' ')
       .replace(/[.,!?;:'"’`-]/g, '')
