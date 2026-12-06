@@ -460,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=12.2`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=12.3`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -783,6 +783,7 @@
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopAllAudioModes();
+        closeHomeRankingBubble();
         const view = btn.dataset.view;
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
@@ -822,8 +823,34 @@
     }
     const rankBtn = document.getElementById('btn-open-ranking');
     if (rankBtn) {
-      rankBtn.addEventListener('click', openRankingModal);
+      rankBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleHomeRankingBubble();
+      });
     }
+    const homeRankClose = document.getElementById('btn-home-ranking-close');
+    if (homeRankClose) {
+      homeRankClose.addEventListener('click', closeHomeRankingBubble);
+    }
+    const homeRankRefresh = document.getElementById('btn-home-ranking-refresh');
+    if (homeRankRefresh) {
+      homeRankRefresh.addEventListener('click', () => loadHomeRankingBubble());
+    }
+    const homeRankFull = document.getElementById('btn-home-ranking-full');
+    if (homeRankFull) {
+      homeRankFull.addEventListener('click', () => {
+        closeHomeRankingBubble();
+        openRankingModal();
+      });
+    }
+    document.addEventListener('click', (e) => {
+      const bubble = document.getElementById('home-ranking-bubble');
+      const btn = document.getElementById('btn-open-ranking');
+      if (!bubble || bubble.classList.contains('hidden')) return;
+      if (!bubble.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        closeHomeRankingBubble();
+      }
+    });
     const streakInfoBtn = document.getElementById('btn-streak-info');
     if (streakInfoBtn) {
       streakInfoBtn.addEventListener('click', () => {
@@ -2966,7 +2993,47 @@
     return true;
   }
 
+  function closeHomeRankingBubble() {
+    const bubble = document.getElementById('home-ranking-bubble');
+    const btn = document.getElementById('btn-open-ranking');
+    if (bubble) bubble.classList.add('hidden');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function toggleHomeRankingBubble() {
+    const bubble = document.getElementById('home-ranking-bubble');
+    const btn = document.getElementById('btn-open-ranking');
+    if (!bubble) {
+      openRankingModal();
+      return;
+    }
+    const willOpen = bubble.classList.contains('hidden');
+    if (willOpen) {
+      bubble.classList.remove('hidden');
+      if (btn) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+      loadHomeRankingBubble();
+    } else {
+      closeHomeRankingBubble();
+    }
+  }
+
+  async function loadHomeRankingBubble() {
+    await populateRankingTarget({
+      weekEl: document.getElementById('home-ranking-week'),
+      myEl: document.getElementById('home-ranking-mystats'),
+      listEl: document.getElementById('home-ranking-list'),
+      maxRows: 5
+    });
+  }
+
   function openRankingModal() {
+    closeHomeRankingBubble();
     window.AppStorage.ensureWeeklyCycle(state);
     document.getElementById('ranking-modal').classList.remove('hidden');
     loadRankingList();
@@ -2998,16 +3065,11 @@
     }
   }
 
-  async function loadRankingList() {
+  async function populateRankingTarget({ weekEl, myEl, hintEl, listEl, toggleBtn, maxRows = 0 }) {
     window.AppStorage.ensureWeeklyCycle(state);
     const weekKey = state.weeklyWeekKey;
-    const weekEl = document.getElementById('ranking-modal-week');
-    const myEl = document.getElementById('ranking-modal-mystats');
-    const hintEl = document.getElementById('ranking-modal-optin-hint');
-    const listEl = document.getElementById('ranking-list');
-    const toggleBtn = document.getElementById('btn-ranking-toggle-modal');
-
     const isOptIn = state.rankingOptIn !== false;
+
     if (weekEl) weekEl.textContent = `Semana ${weekKey} • Reinicia toda segunda-feira`;
     if (myEl) myEl.textContent = `⭐ ${state.weeklyStars || 0} estrelas esta semana • 🔥 ${state.streak || 0}d`;
     if (hintEl) {
@@ -3022,14 +3084,13 @@
     }
 
     if (!listEl) return;
-    listEl.innerHTML = `<p class="muted" style="text-align:center;padding:18px;">Carregando ranking da semana...</p>`;
+    listEl.innerHTML = `<p class="muted" style="text-align:center;padding:14px;">Carregando ranking da semana...</p>`;
 
     if (!window.AppCloud || !window.AppCloud.isConfigured() || !navigator.onLine) {
       renderLocalRankingCard(listEl, '📡 Modo offline: conecte-se à internet para ver os outros alunos.');
       return;
     }
 
-    // Se logado e ativado, publica a pontuação atual antes de listar
     const meUser = window.AppCloud.getUser();
     if (meUser && isOptIn) {
       await window.AppCloud.syncLeaderboard(state).catch(() => {});
@@ -3056,7 +3117,8 @@
     const medals = ['🥇', '🥈', '🥉'];
     listEl.innerHTML = '';
 
-    res.rows.forEach((r, idx) => {
+    const rowsToShow = maxRows > 0 ? res.rows.slice(0, maxRows) : res.rows;
+    rowsToShow.forEach((r, idx) => {
       const row = document.createElement('div');
       row.className = 'ranking-row' + (myId && r.user_id === myId ? ' me' : '');
       const pos = medals[idx] || `#${idx + 1}`;
@@ -3069,6 +3131,35 @@
         </span>
       `;
       listEl.appendChild(row);
+    });
+
+    if (maxRows > 0 && myId) {
+      const myIdx = res.rows.findIndex((r) => r.user_id === myId);
+      if (myIdx >= maxRows) {
+        const me = res.rows[myIdx];
+        const row = document.createElement('div');
+        row.className = 'ranking-row me';
+        row.innerHTML = `
+          <span class="ranking-rank">#${myIdx + 1}</span>
+          <span class="ranking-name">${me.display_name || 'Você'} (Você)</span>
+          <span class="ranking-score">
+            <span style="color:var(--yellow);">⭐ ${me.weekly_stars || 0}</span>
+            <span style="color:#fb923c;">🔥 ${me.streak || 0}</span>
+          </span>
+        `;
+        listEl.appendChild(row);
+      }
+    }
+  }
+
+  async function loadRankingList() {
+    await populateRankingTarget({
+      weekEl: document.getElementById('ranking-modal-week'),
+      myEl: document.getElementById('ranking-modal-mystats'),
+      hintEl: document.getElementById('ranking-modal-optin-hint'),
+      listEl: document.getElementById('ranking-list'),
+      toggleBtn: document.getElementById('btn-ranking-toggle-modal'),
+      maxRows: 0
     });
   }
 
