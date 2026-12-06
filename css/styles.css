@@ -2081,3 +2081,124 @@ select {
   font-size: 0.84rem;
   font-weight: 800;
 }
+
+/* ==================== v12.3: BALÃO DE RANKING SEMANAL NA TELA INICIAL ==================== */
+.btn-ranking-mini {
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-ranking-mini.active {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: var(--yellow);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+}
+
+.home-ranking-bubble {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(160deg, #1b2232, #121722);
+  border: 2px solid rgba(250, 204, 21, 0.85);
+  border-radius: 20px;
+  padding: 14px;
+  margin-top: 2px;
+  margin-bottom: 12px;
+  text-align: left;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.16), 0 12px 28px rgba(0, 0, 0, 0.5);
+  animation: rankingBubbleIn 0.18s ease-out;
+}
+
+.home-ranking-bubble::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 16px;
+  width: 15px;
+  height: 15px;
+  background: #1a2130;
+  border-top: 2px solid rgba(250, 204, 21, 0.85);
+  border-left: 2px solid rgba(250, 204, 21, 0.85);
+  transform: rotate(45deg);
+}
+
+@keyframes rankingBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.home-ranking-bubble-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.home-ranking-title {
+  display: block;
+  font-size: 0.96rem;
+  color: #fff;
+}
+
+.home-ranking-week {
+  font-size: 0.72rem;
+  margin-top: 2px;
+}
+
+.home-ranking-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-ranking-icon-btn {
+  width: 30px;
+  height: 30px;
+  font-size: 0.82rem;
+}
+
+.home-ranking-mystats {
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--yellow);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.home-ranking-list {
+  max-height: 230px;
+  overflow-y: auto;
+  gap: 6px;
+}
+
+.home-ranking-list .ranking-row {
+  padding: 8px 11px;
+  border-radius: 12px;
+}
+
+.home-ranking-list .ranking-name {
+  font-size: 0.85rem;
+}
+
+.home-ranking-list .ranking-score {
+  font-size: 0.78rem;
+}
+
+.home-ranking-footer {
+  margin-top: 10px;
+}
+
+.home-ranking-full-btn {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+}
