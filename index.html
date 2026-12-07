@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=13.0" />
+  <link rel="stylesheet" href="/css/styles.css?v=13.1" />
 </head>
 <body>
   <div id="app">
@@ -528,7 +528,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v13.0</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v13.1</p>
       </section>
     </main>
 
@@ -621,30 +621,14 @@
     <div class="lesson-body" id="guide-modal-body"></div>
   </div>
 
-  <!-- MODAL: VISUALIZADOR DA CENA EM QUADRINHOS -->
-  <div id="scene-modal" class="modal overlay-modal hidden" role="dialog" aria-modal="true">
-    <div class="lesson-header">
-      <button class="btn-close-lesson" id="btn-close-scene" title="Voltar ao diálogo">✕</button>
-      <strong id="scene-modal-title" style="flex:1;text-align:center;font-size:0.95rem;">🖼️ Cena do Diálogo</strong>
-      <span style="width:36px;"></span>
-    </div>
-    <div class="lesson-body scene-viewer-body">
-      <img id="scene-modal-img" class="scene-viewer-img" alt="Ilustração da cena do diálogo" />
-      <p class="muted" style="text-align:center;font-size:0.8rem;margin-top:10px;">Observe os detalhes visuais da situação para imaginar e encenar a conversa em inglês.</p>
-    </div>
-    <div class="lesson-footer">
-      <button class="btn-primary" id="btn-scene-back" style="width:100%;">💬 Voltar ao diálogo</button>
-    </div>
-  </div>
-
-  <script src="/js/levels-meta.js?v=13.0"></script>
-  <script src="/js/guides-data.js?v=13.0"></script>
-  <script src="/js/supabase-config.js?v=13.0"></script>
-  <script src="/js/cloud.js?v=13.0"></script>
-  <script src="/js/storage.js?v=13.0"></script>
-  <script src="/js/sfx.js?v=13.0"></script>
-  <script src="/js/speech.js?v=13.0"></script>
-  <script src="/js/app.js?v=13.0"></script>
+  <script src="/js/levels-meta.js?v=13.1"></script>
+  <script src="/js/guides-data.js?v=13.1"></script>
+  <script src="/js/supabase-config.js?v=13.1"></script>
+  <script src="/js/cloud.js?v=13.1"></script>
+  <script src="/js/storage.js?v=13.1"></script>
+  <script src="/js/sfx.js?v=13.1"></script>
+  <script src="/js/speech.js?v=13.1"></script>
+  <script src="/js/app.js?v=13.1"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
