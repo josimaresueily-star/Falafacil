@@ -460,7 +460,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.0`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.1`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -1889,19 +1889,28 @@
     });
   }
 
-  // ETAPA 4: Mini-Diálogo Real (com botão "🙈 Ocultar tradução")
+  // ETAPA 4: Mini-Diálogo Real (v13.1: Cena inteira em quadro dourado + balões translúcidos)
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
-    const sceneUrl = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
+    const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.1` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
+
+    const chatStageHtml = sceneUrl
+      ? `
+      <div class="dialogue-stage has-scene">
+        <div class="dialogue-scene-ambient" style="background-image:url('${sceneUrl}');"></div>
+        <img class="dialogue-scene-bg" src="${sceneUrl}" alt="${lesson.scenario.title}" />
+        <div class="chat-box chat-overlay" id="chat-box"></div>
+      </div>`
+      : `<div class="chat-box" id="chat-box"></div>`;
 
     body.innerHTML = `
       <div class="dialogue-top-bar">
         <span class="method-badge" style="margin-bottom:0;">💬 Diálogo ${lesson.subIndex + 1}/${lesson.dialogueQueue.length}</span>
         <div class="dialogue-top-actions">
-          ${sceneUrl ? `<button type="button" class="btn-circle" id="btn-view-scene" style="padding:5px 10px;font-size:0.74rem;">🖼️ Ver cena</button>` : ''}
           <button type="button" class="btn-circle" id="btn-toggle-sub" style="padding:5px 10px;font-size:0.74rem;">
             ${hideDialoguePt ? '👁️ Tradução' : '🙈 Ocultar PT'}
           </button>
@@ -1909,18 +1918,11 @@
       </div>
       ${retryBadge}
       <h2 class="lesson-prompt-title">Mini-Diálogo Real</h2>
-      <div class="chat-box${sceneUrl ? ' has-scene' : ''}" id="chat-box"${sceneUrl ? ` style="background-image:url('${sceneUrl}');"` : ''}></div>
+      ${chatStageHtml}
       <div class="options-grid" id="dialogue-options"></div>
       <button class="btn-dialogue-mic" id="btn-dialogue-mic">🎙️ Ou responda falando no microfone</button>
       <div id="dialogue-mic-status" class="speech-result hidden"></div>
     `;
-
-    const viewSceneBtn = document.getElementById('btn-view-scene');
-    if (viewSceneBtn && sceneUrl) {
-      viewSceneBtn.addEventListener('click', () => {
-        openSceneViewer(sceneUrl, `🖼️ ${lesson.scenario.title}`);
-      });
-    }
 
     document.getElementById('btn-toggle-sub').addEventListener('click', () => {
       hideDialoguePt = !hideDialoguePt;
@@ -1951,6 +1953,7 @@
       <div id="npc-pt-hint" class="chat-hint-pt ${hideDialoguePt ? 'hidden' : ''}">${turn.pt}</div>
     `;
     chatBox.appendChild(npcBubble);
+    chatBox.scrollTop = chatBox.scrollHeight;
 
     window.AppSpeech.speak(turn.en);
     document.getElementById('btn-npc-speak').addEventListener('click', () => window.AppSpeech.speak(turn.en));
@@ -2972,17 +2975,7 @@
     });
   }
 
-  /* ==================== TAB 4: GUIAS E APÊNDICES (A–J) + VISUALIZADOR DE CENA ==================== */
-  function openSceneViewer(sceneUrl, titleText) {
-    const modal = document.getElementById('scene-modal');
-    const img = document.getElementById('scene-modal-img');
-    const title = document.getElementById('scene-modal-title');
-    if (!modal || !img) return;
-    img.src = sceneUrl;
-    if (title) title.textContent = titleText || '🖼️ Cena do Diálogo';
-    modal.classList.remove('hidden');
-  }
-
+  /* ==================== TAB 4: GUIAS E APÊNDICES (A–J) ==================== */
   function bindGuidesAndSceneModals() {
     const closeGuide = document.getElementById('btn-close-guide');
     if (closeGuide) {
@@ -2991,14 +2984,6 @@
         document.getElementById('guide-modal').classList.add('hidden');
       });
     }
-    const closeScene = document.getElementById('btn-close-scene');
-    const backScene = document.getElementById('btn-scene-back');
-    const hideScene = () => {
-      const m = document.getElementById('scene-modal');
-      if (m) m.classList.add('hidden');
-    };
-    if (closeScene) closeScene.addEventListener('click', hideScene);
-    if (backScene) backScene.addEventListener('click', hideScene);
   }
 
   function isGuideUnlocked(guide) {
