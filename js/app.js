@@ -43,7 +43,25 @@
     if (window.AppSfx) window.AppSfx.playError();
   }
 
-  // ==================== CARTÃO COMPARTILHÁVEL EMBUTIDO (CANVAS PNG + WEB SHARE) ====================
+  // ==================== CARTÃO COMPARTILHÁVEL ESTILO CARTA COLECIONÁVEL + TROFÉU + QR CODE (v13.3) ====================
+  const FALAFACIL_QR_URL = 'https://falafacil-cqt.pages.dev';
+  const FALAFACIL_CARD_TEMPLATE_URL = '/assets/card-template.webp';
+  const FALAFACIL_QR_MATRIX = ["11111110001110100001001111111", "10000010100101000101001000001", "10111010001100010011001011101", "10111010011111001010001011101", "10111010101011001011101011101", "10000010001110111101001000001", "11111110101010101010101111111", "00000000010010010111100000000", "10101010010010001100000010010", "10010000011011011100111001001", "00101011011010111100011110111", "11001100101111101111011100010", "11101011100010110100011001011", "11010100000100110100111001001", "01001111011001000000001011011", "10000001110110010110000011010", "00000111000100001100111001011", "01011001000011011110111001101", "10111010000100111110001110011", "01101001000101101111101101010", "10010010011000111111111110000", "00000000101100110001100010111", "11111110010011001101101011011", "10000010001000001101100011001", "10111010110010000100111110010", "10111010011010001101000110100", "10111010101001000001000111001", "10000010010000111101111110010", "11111110110110101101111110011"];
+
+  const LEVEL_CARD_META = {
+    '1': { title: 'NÍVEL 1 — Sobrevivente', scene: '/assets/scene-01.webp', bias: 0.45 },
+    '2': { title: 'NÍVEL 2 — Viajante', scene: '/assets/scene-09.webp', bias: 0.46 },
+    '3': { title: 'NÍVEL 3 — Explorador Urbano', scene: '/assets/scene-17.webp', bias: 0.46 },
+    '4': { title: 'NÍVEL 4 — Comunicador', scene: '/assets/scene-27.webp', bias: 0.56 },
+    '5': { title: 'NÍVEL 5 — Profissional', scene: '/assets/scene-34.webp', bias: 0.40 },
+    '6': { title: 'NÍVEL 6 — Cidadão Global', scene: '/assets/scene-43.webp', bias: 0.52 },
+    '7': { title: 'NÍVEL 7 — Phrasal Verbs', scene: '/assets/scene-49.webp', bias: 0.36 },
+    '8': { title: 'NÍVEL 8 — Fala Natural', scene: '/assets/scene-54.webp', bias: 0.56 },
+    '9': { title: 'NÍVEL 9 — Estrategista Global', scene: '/assets/scene-38.webp', bias: 0.62 },
+    '10': { title: 'NÍVEL 10 — Fluência Real', scene: '/assets/scene-46.webp', bias: 0.58 },
+    'progresso': { title: 'FALAFÁCIL — Meu Progresso', scene: '/assets/scene-05.webp', bias: 0.54 }
+  };
+
   function drawCardRoundedRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -54,124 +72,253 @@
     ctx.closePath();
   }
 
-  function buildShareCardCanvas(opts) {
-    const W = 1080;
-    const H = 1350;
+  function loadShareAssetImage(url) {
+    return new Promise((resolve) => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url + '?v=13.3';
+    });
+  }
+
+  function fitCardFont(ctx, text, maxW, maxFontSize, minFontSize = 16, weight = '900') {
+    let size = maxFontSize;
+    while (size > minFontSize) {
+      ctx.font = `${weight} ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;
+      if (ctx.measureText(text).width <= maxW) break;
+      size -= 2;
+    }
+    ctx.font = `${weight} ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;
+    return size;
+  }
+
+  function drawOutlinedText(ctx, text, x, y, fillColor, strokeColor, lineWidth) {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = fillColor;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function drawCurvedRibbonName(ctx, rawName, cx = 722, baseY = 486, archPx = 13, maxW = 192) {
+    const txt = ((rawName || '').trim() || 'ALUNO').toUpperCase();
+    ctx.save();
+    fitCardFont(ctx, txt, maxW, 34, 16, '900');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const chars = Array.from(txt);
+    const widths = chars.map((ch) => Math.max(8, ctx.measureText(ch).width + 1));
+    const totalW = widths.reduce((a, b) => a + b, 0);
+    let curX = cx - totalW / 2;
+
+    chars.forEach((ch, idx) => {
+      const cw = widths[idx];
+      const charCx = curX + cw / 2;
+      const t = (charCx - cx) / 105;
+      const charY = baseY + archPx * (t * t);
+      const angleRad = (t * 10.5 * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(charCx, charY);
+      ctx.rotate(angleRad);
+      drawOutlinedText(ctx, ch, 0, 0, '#ffffff', '#0b0e14', 6);
+      ctx.restore();
+
+      curX += cw;
+    });
+    ctx.restore();
+  }
+
+  function parseStat1Percent(stat1Value, fallbackPct) {
+    if (typeof fallbackPct === 'number' && Number.isFinite(fallbackPct)) {
+      return Math.max(0.08, Math.min(1, fallbackPct));
+    }
+    const str = String(stat1Value || '');
+    const pctMatch = str.match(/(\d+(?:\.\d+)?)\s*%/);
+    if (pctMatch) return Math.max(0.08, Math.min(1, Number(pctMatch[1]) / 100));
+    const fracMatch = str.match(/(\d+)\s*\/\s*(\d+)/);
+    if (fracMatch && Number(fracMatch[2]) > 0) {
+      return Math.max(0.08, Math.min(1, Number(fracMatch[1]) / Number(fracMatch[2])));
+    }
+    return 0.85;
+  }
+
+  function buildShareCardCanvas(opts, templateImg, sceneImg) {
+    const W = 928;
+    const H = 1152;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
+    const ink = '#0b0e14';
 
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0b0e14');
-    bg.addColorStop(0.55, '#131a29');
-    bg.addColorStop(1, '#0d1118');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H);
 
-    const glow = ctx.createRadialGradient(W / 2, 420, 40, W / 2, 420, 420);
-    glow.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
-    glow.addColorStop(0.55, 'rgba(59, 130, 246, 0.12)');
-    glow.addColorStop(1, 'rgba(13, 15, 18, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
+    const key = String(opts.levelNum || 'progresso');
+    const meta = LEVEL_CARD_META[key] || LEVEL_CARD_META.progresso;
+    const headerTitle = opts.cardTitle || meta.title;
+    const starText = typeof opts.levelNum === 'number' ? String(opts.levelNum) : '★';
+    const studentName = (opts.userName || '').trim() || 'Aluno';
 
-    drawCardRoundedRect(ctx, 44, 44, W - 88, H - 88, 48);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.40)';
+    // 1. Base dourada estilo carta colecionável + troféu clássico (template limpo com cantos transparentes)
+    if (templateImg && templateImg.width && templateImg.height) {
+      ctx.drawImage(templateImg, 0, 0, W, H);
+    } else {
+      // Fallback caso o template ainda não esteja em cache
+      drawCardRoundedRect(ctx, 3, 3, W - 6, H - 6, 26);
+      ctx.fillStyle = '#f6c636';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+
+      drawCardRoundedRect(ctx, 22, 22, W - 44, H - 44, 18);
+      ctx.fillStyle = '#28323b';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2570d0';
+      ctx.fillRect(24, 664, W - 48, 86);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 44px system-ui, -apple-system, Segoe UI, sans-serif';
+      drawOutlinedText(ctx, 'PROGRESSO GERAL', W / 2, 707, '#ffffff', ink, 7);
+
+      drawCardRoundedRect(ctx, 604, 780, 258, 265, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+    }
+
+    // 2. Título no cabeçalho superior (ex.: "NÍVEL 3 — Explorador Urbano")
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitCardFont(ctx, headerTitle, 730, 46, 24, '900');
+    drawOutlinedText(ctx, headerTitle, 464, 126, '#ffffff', ink, 8);
+
+    // 3. Cena em quadrinhos do nível no quadro dourado à esquerda (x: 89, y: 230, w: 454, h: 388)
+    const sx = 89;
+    const sy = 230;
+    const sw = 454;
+    const sh = 388;
+    ctx.save();
+    drawCardRoundedRect(ctx, sx, sy, sw, sh, 16);
+    ctx.clip();
+    if (sceneImg && sceneImg.width && sceneImg.height) {
+      const scaleS = Math.max(sw / sceneImg.width, sh / sceneImg.height);
+      const drawW = sceneImg.width * scaleS;
+      const drawH = sceneImg.height * scaleS;
+      const dx = sx + (sw - drawW) / 2;
+      const bias = typeof meta.bias === 'number' ? meta.bias : 0.5;
+      const dy = sy - Math.max(0, (drawH - sh) * bias);
+      ctx.drawImage(sceneImg, dx, dy, drawW, drawH);
+    } else {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.font = '120px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText(opts.medalIcon || '🏆', sx + sw / 2, sy + sh / 2);
+    }
+    ctx.restore();
+
+    drawCardRoundedRect(ctx, sx, sy, sw, sh, 16);
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    drawCardRoundedRect(ctx, W / 2 - 270, 96, 540, 66, 33);
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.55)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#93c5fd';
-    ctx.font = 'bold 28px system-ui, -apple-system, Segoe UI, sans-serif';
+    // 4. Número do nível (ou ★) centralizado na estrela do troféu
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('FALAFÁCIL  •  INGLÊS NA PRÁTICA', W / 2, 130);
+    ctx.font = `900 ${starText.length === 1 ? 42 : 34}px system-ui, -apple-system, Segoe UI, sans-serif`;
+    drawOutlinedText(ctx, starText, 720, 334, '#0b0e14', '#fef08a', 5);
 
-    const cx = W / 2;
-    const cy = 405;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 176, 0, Math.PI * 2);
-    ctx.fillStyle = '#171d2b';
-    ctx.fill();
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = '#facc15';
-    ctx.stroke();
+    // 5. Nome do aluno curvado na faixa vermelha do troféu
+    drawCurvedRibbonName(ctx, studentName, 722, 486, 13, 192);
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, 152, 0, Math.PI * 2);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
-    ctx.stroke();
+    // 6. 3 Barras de estatísticas empilhadas à esquerda (abaixo de "PROGRESSO GERAL")
+    const bx = 76;
+    const bw = 500;
+    const bh = 76;
+    const bgap = 18;
+    const by0 = 782;
 
-    ctx.font = '148px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-    ctx.fillText(opts.medalIcon || '🏆', cx, cy + 10);
+    const s1Pct = parseStat1Percent(opts.stat1Value, opts.stat1Pct);
+    const streakDays = Number(opts.streak) || 0;
+    const totalStars = Number(opts.totalStars) || 0;
+    const maxStars = (window.TOTAL_SCENARIOS || 65) * 5;
 
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 30px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText(opts.badgeLabel || 'CHECKPOINT DESBLOQUEADO!', cx, 642);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 58px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText(opts.headline || 'Medalha Conquistada', cx, 718);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '600 32px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText((opts.subtitle || '').slice(0, 44), cx, 780);
-
-    drawCardRoundedRect(ctx, 110, 842, W - 220, 98, 28);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const studentName = (opts.userName || '').trim() || 'Aluno FalaFácil';
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 40px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText(`👤 ${studentName}`, cx, 892);
-
-    const stats = [
-      { label: opts.stat1Label || 'PRECISÃO', value: opts.stat1Value || '100%', color: '#4ade80' },
-      { label: 'OFENSIVA', value: `🔥 ${opts.streak || 0}d`, color: '#fb923c' },
-      { label: 'ESTRELAS', value: `⭐ ${opts.totalStars || 0}`, color: '#facc15' }
+    const bars = [
+      { label: `${opts.stat1Label || 'PRECISÃO'}: ${opts.stat1Value || '100%'}`, pct: s1Pct, fill: '#27c462' },
+      { label: `OFENSIVA: ${streakDays} dias`, pct: Math.min(1, Math.max(0.28, streakDays / 30)), fill: '#ec6226' },
+      { label: `ESTRELAS: ${totalStars}`, pct: Math.min(1, Math.max(0.28, totalStars / maxStars)), fill: '#a855d4' }
     ];
-    const boxW = 266;
-    const gap = 31;
-    const startX = (W - (boxW * 3 + gap * 2)) / 2;
-    stats.forEach((st, i) => {
-      const bx = startX + i * (boxW + gap);
-      const by = 980;
-      drawCardRoundedRect(ctx, bx, by, boxW, 155, 26);
-      ctx.fillStyle = '#151b27';
+
+    bars.forEach((bar, idx) => {
+      const y = by0 + idx * (bh + bgap);
+
+      // Sombra sutil
+      drawCardRoundedRect(ctx, bx + 4, y + 4, bw, bh, 22);
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.58)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-      ctx.lineWidth = 2;
+
+      // Trilha escura + preenchimento proporcional recortado na pílula
+      ctx.save();
+      drawCardRoundedRect(ctx, bx, y, bw, bh, 22);
+      ctx.clip();
+      ctx.fillStyle = '#303c4a';
+      ctx.fillRect(bx, y, bw, bh);
+
+      const fillW = Math.max(44, Math.round(bw * bar.pct));
+      ctx.fillStyle = bar.fill;
+      ctx.fillRect(bx, y, fillW, bh);
+
+      // Brilho suave no topo da barra colorida
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(bx, y, fillW, 12);
+      ctx.restore();
+
+      // Contorno preto nítido
+      drawCardRoundedRect(ctx, bx, y, bw, bh, 22);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 5;
       ctx.stroke();
 
-      ctx.fillStyle = st.color;
-      ctx.font = '900 46px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(st.value, bx + boxW / 2, by + 64);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 22px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(st.label, bx + boxW / 2, by + 118);
+      // Texto alinhado à esquerda com contorno escuro
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      fitCardFont(ctx, bar.label, bw - 44, 34, 20, '900');
+      drawOutlinedText(ctx, bar.label, bx + 22, y + bh / 2 + 1, '#ffffff', ink, 6);
     });
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 28px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText('Praticando conversação em inglês todos os dias 🚀', cx, 1222);
+    // 7. QR Code real e escaneável (https://falafacil-cqt.pages.dev) no quadro branco inferior direito
+    const N = FALAFACIL_QR_MATRIX.length;
+    const modPx = 7;
+    const qpx = N * modPx;
+    const ox = 604 + Math.floor((258 - qpx) / 2);
+    const oy = 780 + Math.floor((265 - qpx) / 2);
+
+    ctx.fillStyle = ink;
+    for (let r = 0; r < N; r++) {
+      const row = FALAFACIL_QR_MATRIX[r];
+      for (let c = 0; c < N; c++) {
+        if (row[c] === '1') {
+          ctx.fillRect(ox + c * modPx, oy + r * modPx, modPx, modPx);
+        }
+      }
+    }
 
     return canvas;
   }
 
-  function openAchievementShareCard(opts) {
+  async function openAchievementShareCard(opts) {
     const modal = document.getElementById('share-modal');
     const imgEl = document.getElementById('share-card-preview');
     const statusEl = document.getElementById('share-card-status');
@@ -180,7 +327,16 @@
     const btnClose = document.getElementById('btn-close-share');
     if (!modal || !imgEl) return;
 
-    const canvas = buildShareCardCanvas(opts);
+    const sceneKey = String(opts.levelNum || 'progresso');
+    const meta = LEVEL_CARD_META[sceneKey] || LEVEL_CARD_META.progresso;
+    const sceneUrl = opts.sceneUrl || meta.scene;
+
+    const [templateImg, sceneImg] = await Promise.all([
+      loadShareAssetImage(FALAFACIL_CARD_TEMPLATE_URL),
+      loadShareAssetImage(sceneUrl)
+    ]);
+
+    const canvas = buildShareCardCanvas(opts, templateImg, sceneImg);
     const dataUrl = canvas.toDataURL('image/png');
     imgEl.src = dataUrl;
     if (statusEl) statusEl.textContent = '';
@@ -202,7 +358,7 @@
     };
 
     btnShare.onclick = async () => {
-      const shareText = opts.shareText || `🏆 Conquista no FalaFácil! ⭐ ${opts.totalStars || 0} estrelas • 🔥 ${opts.streak || 0} dias seguidos!`;
+      const shareText = opts.shareText || `🏆 Conquista no FalaFácil! ⭐ ${opts.totalStars || 0} estrelas • 🔥 ${opts.streak || 0} dias seguidos! Pratique em ${FALAFACIL_QR_URL}`;
       try {
         const blob = await new Promise((resolve) => {
           if (canvas.toBlob) canvas.toBlob(resolve, 'image/png');
@@ -254,31 +410,27 @@
       const m = window.MEDALS_META[bestLvl];
       openAchievementShareCard({
         medalIcon: m.icon,
-        badgeLabel: 'CHECKPOINT DESBLOQUEADO!',
-        headline: `Medalha ${m.name}`,
-        subtitle: `Nível ${bestLvl} — ${window.LEVELS_META[bestLvl] || ''}`,
         stat1Label: 'PRECISÃO',
         stat1Value: `${bestScore}%`,
+        stat1Pct: bestScore / 100,
         levelNum: bestLvl,
         streak: state.streak,
         totalStars,
         userName,
-        shareText: `🏆 Desbloqueei a medalha ${m.name} (Nível ${bestLvl}) com ${bestScore}% de acerto no FalaFácil! 🔥`
+        shareText: `🏆 Conquistei o Troféu Nível ${bestLvl} (${m.name}) com ${bestScore}% de acerto no FalaFácil! 🔥 ${FALAFACIL_QR_URL}`
       });
     } else {
       const completed = Object.values(state.completedLessons || {}).filter((v) => v >= 5).length;
       openAchievementShareCard({
-        medalIcon: '🚀',
-        badgeLabel: 'MEU PROGRESSO NO INGLÊS',
-        headline: 'FalaFácil na Prática',
-        subtitle: `${completed} de ${window.TOTAL_SCENARIOS} cenários dominados`,
+        medalIcon: '🏆',
         stat1Label: 'CENÁRIOS',
         stat1Value: `${completed}/${window.TOTAL_SCENARIOS}`,
+        stat1Pct: completed / window.TOTAL_SCENARIOS,
         levelNum: 'progresso',
         streak: state.streak,
         totalStars,
         userName,
-        shareText: `🚀 Já conquistei ⭐ ${totalStars} estrelas e 🔥 ${state.streak} dias seguidos estudando inglês no FalaFácil!`
+        shareText: `🚀 Já conquistei ⭐ ${totalStars} estrelas e 🔥 ${state.streak} dias seguidos estudando inglês no FalaFácil! ${FALAFACIL_QR_URL}`
       });
     }
   }
@@ -460,7 +612,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.1`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.3`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -1893,7 +2045,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.1` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.3` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
