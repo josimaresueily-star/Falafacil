@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v13.1';
+const CACHE_NAME = 'falafacil-v13.3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -15,7 +15,8 @@ const ASSETS = [
   '/assets/icon-192.png',
   '/assets/icon-512.png',
   '/assets/icon-maskable-512.png',
-  '/assets/icon.svg'
+  '/assets/icon.svg',
+  '/assets/card-template.webp'
 ];
 
 self.addEventListener('install', (e) => {
