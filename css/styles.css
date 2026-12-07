@@ -721,7 +721,7 @@ select {
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 8px 6px 12px;
   z-index: 30;
 }
@@ -2033,10 +2033,11 @@ select {
 
 .share-card-img {
   width: 100%;
-  max-width: 330px;
-  border-radius: 18px;
-  border: 2px solid rgba(250, 204, 21, 0.45);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  max-width: 344px;
+  border-radius: 14px;
+  border: none;
+  background: transparent;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
 }
 
 .ranking-list {
@@ -2205,13 +2206,16 @@ select {
 
 /* ==================== v13.0: 5ª ABA GUIAS (APÊNDICES) + CENAS EM QUADRINHOS NO DIÁLOGO ==================== */
 .bottom-nav {
+  grid-template-columns: repeat(5, 1fr);
   gap: 2px;
+  padding: 8px 4px 12px;
 }
 
 .nav-btn {
   position: relative;
-  padding: 6px 4px;
-  font-size: 0.7rem;
+  padding: 6px 2px;
+  font-size: 0.68rem;
+  min-width: 0;
 }
 
 .nav-icon {
