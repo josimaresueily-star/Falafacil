@@ -79,7 +79,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.3';
+      img.src = url + '?v=13.4';
     });
   }
 
@@ -612,7 +612,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.3`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.4`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -2045,7 +2045,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.3` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.4` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -2094,11 +2094,26 @@
       chatBox.appendChild(b);
     });
 
+    const userGender = state.voiceGender === 'male' ? 'male' : 'female';
+    const npcGender = turn.speakerGender || (userGender === 'female' ? 'male' : 'female');
+    const npcSlot = npcGender === userGender ? 2 : 1;
+    const npcIcon = npcGender === 'female' ? '👩' : '👨';
+    const audioKey = turn.audioKey || `s${String(lesson.scenario.id).padStart(2, '0')}-t${Math.min(4, lesson.subIndex + 1)}`;
+
+    const speakNpcTurn = () => {
+      window.AppSpeech.speakDialogue(turn.en, {
+        audioKey,
+        role: 'npc',
+        gender: npcGender,
+        slot: npcSlot
+      });
+    };
+
     const npcBubble = document.createElement('div');
     npcBubble.className = 'chat-bubble chat-npc';
     npcBubble.innerHTML = `
       <div class="chat-speaker">
-        <span>${turn.speaker}</span>
+        <span>${npcIcon} ${turn.speaker}</span>
         <button class="icon-btn" style="width:28px;height:28px;font-size:0.8rem;" id="btn-npc-speak">🔊</button>
       </div>
       <div>${turn.en}</div>
@@ -2107,8 +2122,8 @@
     chatBox.appendChild(npcBubble);
     chatBox.scrollTop = chatBox.scrollHeight;
 
-    window.AppSpeech.speak(turn.en);
-    document.getElementById('btn-npc-speak').addEventListener('click', () => window.AppSpeech.speak(turn.en));
+    speakNpcTurn();
+    document.getElementById('btn-npc-speak').addEventListener('click', speakNpcTurn);
 
     const optContainer = document.getElementById('dialogue-options');
     const shuffledOpts = shuffle(turn.options);
@@ -2166,7 +2181,12 @@
         if (opt.correct) {
           btn.classList.add('correct');
           sfxCoin();
-          window.AppSpeech.speak(opt.en);
+          window.AppSpeech.speakDialogue(opt.en, {
+            audioKey,
+            role: 'user',
+            gender: userGender,
+            slot: 1
+          });
         } else {
           btn.classList.add('wrong');
           sfxError();
@@ -3678,14 +3698,74 @@
   function bindSettings() {
     document.getElementById('select-accent').addEventListener('change', (e) => {
       state.accent = e.target.value;
+      state.voiceFemale1 = '';
+      state.voiceFemale2 = '';
+      state.voiceMale1 = '';
+      state.voiceMale2 = '';
       window.AppStorage.save(state);
+      renderVoicePickers();
+      window.AppSpeech.speak('Hello! Nice to meet you.', { gender: state.voiceGender, slot: 1 });
     });
     document.getElementById('select-voice-gender').addEventListener('change', (e) => {
       state.voiceGender = e.target.value;
       window.AppStorage.save(state);
       updateLessonVoiceButton();
-      window.AppSpeech.speak('Hello! Nice to meet you.');
+      window.AppSpeech.speak('Hello! Nice to meet you.', { gender: state.voiceGender, slot: 1 });
     });
+
+    const dlgAudioSel = document.getElementById('select-dialogue-audio');
+    if (dlgAudioSel) {
+      dlgAudioSel.addEventListener('change', (e) => {
+        state.dialogueAudioEnabled = e.target.value === 'on';
+        window.AppStorage.save(state);
+        showToast(state.dialogueAudioEnabled
+          ? '🎧 Áudio Neural de estúdio ativado nos diálogos!'
+          : '🔊 Usando apenas vozes do aparelho nos diálogos.');
+      });
+    }
+
+    const voiceSelectMap = [
+      ['select-voice-f1', 'voiceFemale1', 'female', 1],
+      ['select-voice-f2', 'voiceFemale2', 'female', 2],
+      ['select-voice-m1', 'voiceMale1', 'male', 1],
+      ['select-voice-m2', 'voiceMale2', 'male', 2]
+    ];
+    voiceSelectMap.forEach(([elId, stateKey, gender, slot]) => {
+      const sel = document.getElementById(elId);
+      if (!sel) return;
+      sel.addEventListener('change', (e) => {
+        state[stateKey] = e.target.value;
+        window.AppStorage.save(state);
+        const sample = slot === 1
+          ? 'Hi! Welcome to FalaFácil. Nice to meet you!'
+          : 'Great to meet you too! Let us practice English together.';
+        window.AppSpeech.speak(sample, { gender, slot });
+      });
+    });
+
+    document.querySelectorAll('.btn-test-voice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gender = btn.dataset.testGender === 'male' ? 'male' : 'female';
+        const slot = Number(btn.dataset.testSlot) === 2 ? 2 : 1;
+        const sample = gender === 'female'
+          ? (slot === 1 ? 'Hi! I am female voice one. How are you today?' : 'Hello! I am female voice two for our conversation.')
+          : (slot === 1 ? 'Hi! I am male voice one. Nice to meet you!' : 'Hey there! I am male voice two for our dialogue.');
+        window.AppSpeech.speak(sample, { gender, slot });
+      });
+    });
+
+    const refreshVoicesBtn = document.getElementById('btn-refresh-voices');
+    if (refreshVoicesBtn) {
+      refreshVoicesBtn.addEventListener('click', () => {
+        const list = window.AppSpeech.refreshVoices();
+        renderVoicePickers();
+        showToast(`🎙️ ${list.length} voz(es) em inglês detectada(s) no aparelho.`);
+      });
+    }
+
+    if (window.AppSpeech && typeof window.AppSpeech.onVoicesUpdated === 'function') {
+      window.AppSpeech.onVoicesUpdated(() => renderVoicePickers());
+    }
     document.getElementById('select-goal').addEventListener('change', (e) => {
       state.dailyGoal = Number(e.target.value);
       window.AppStorage.save(state);
@@ -4149,6 +4229,71 @@
     }
   }
 
+  function renderVoicePickers() {
+    if (!window.AppSpeech || typeof window.AppSpeech.getAvailableVoices !== 'function') return;
+    const accent = state.accent || 'en-US';
+    const { all, female, male } = window.AppSpeech.getAvailableVoices(accent);
+
+    const countEl = document.getElementById('voices-count-label');
+    if (countEl) {
+      countEl.textContent = all.length
+        ? `🎙️ ${all.length} voz(es) em inglês encontrada(s) neste aparelho`
+        : '⚠️ Nenhuma voz em inglês listada ainda — toque em Atualizar ou instale abaixo.';
+    }
+
+    const fillSelect = (elId, voicesList, currentVal, fallbackLabel) => {
+      const sel = document.getElementById(elId);
+      if (!sel) return;
+      sel.innerHTML = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = fallbackLabel;
+      sel.appendChild(autoOpt);
+
+      const seen = new Set();
+      const ordered = [...voicesList, ...all];
+      ordered.forEach((v) => {
+        if (!v || seen.has(v.voiceURI)) return;
+        seen.add(v.voiceURI);
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        const cleanName = (v.name || 'Voz').replace(/Microsoft |Google /gi, '').slice(0, 32);
+        const langTag = (v.lang || 'en').replace('_', '-');
+        opt.textContent = `${cleanName} (${langTag})`;
+        sel.appendChild(opt);
+      });
+
+      sel.value = currentVal && seen.has(currentVal) ? currentVal : '';
+    };
+
+    fillSelect('select-voice-f1', female, state.voiceFemale1, '✨ Automática (Feminina 1)');
+    fillSelect('select-voice-f2', female, state.voiceFemale2, '✨ Automática (Feminina 2)');
+    fillSelect('select-voice-m1', male, state.voiceMale1, '✨ Automática (Masculina 1)');
+    fillSelect('select-voice-m2', male, state.voiceMale2, '✨ Automática (Masculina 2)');
+
+    const stepsEl = document.getElementById('hd-voice-steps');
+    const playBtn = document.getElementById('btn-playstore-tts');
+    if (stepsEl) {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+      if (isAndroid) {
+        stepsEl.innerHTML =
+          'No <strong>Android</strong>: abra <strong>Configurações → Acessibilidade → Conversão de texto em voz</strong> → toque na engrenagem do <strong>Google</strong> → <strong>Instalar dados de voz → Inglês (EUA)</strong> e baixe os pacotes de alta definição. Depois volte aqui e toque em <strong>🔄 Atualizar</strong>.';
+        if (playBtn) playBtn.classList.remove('hidden');
+      } else if (isIOS) {
+        stepsEl.innerHTML =
+          'No <strong>iPhone / iPad</strong>: abra <strong>Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Inglês</strong> e baixe as vozes <strong>Aprimoradas (Enhanced / Siri)</strong>. Depois reabra o app e toque em <strong>🔄 Atualizar</strong>.';
+        if (playBtn) playBtn.classList.add('hidden');
+      } else {
+        stepsEl.innerHTML =
+          'No <strong>Windows / PC</strong>: use o <strong>Microsoft Edge</strong> para liberar automaticamente dezenas de vozes <strong>Online (Natural)</strong> gratuitas, ou no Android atualize o app <strong>Vozes do Google</strong> na Play Store.';
+        if (playBtn) playBtn.classList.remove('hidden');
+      }
+    }
+  }
+
   function renderSettings() {
     window.AppStorage.ensureWeeklyCycle(state);
     const completed = Object.values(state.completedLessons).filter((v) => v >= 5).length;
@@ -4223,8 +4368,11 @@
     if (notifT1 && document.activeElement !== notifT1) notifT1.value = times[0] || '08:00';
     if (notifT2 && document.activeElement !== notifT2) notifT2.value = times[1] || '';
 
-    document.getElementById('select-accent').value = state.accent;
+    document.getElementById('select-accent').value = state.accent || 'en-US';
     document.getElementById('select-voice-gender').value = state.voiceGender || 'female';
+    const dlgAudioSel = document.getElementById('select-dialogue-audio');
+    if (dlgAudioSel) dlgAudioSel.value = state.dialogueAudioEnabled === false ? 'off' : 'on';
+    renderVoicePickers();
     document.getElementById('select-goal').value = String(state.dailyGoal);
     document.getElementById('select-rate').value = String(state.rate);
     const sfxSel = document.getElementById('select-sfx');

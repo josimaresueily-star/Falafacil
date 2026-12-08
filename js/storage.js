@@ -1,8 +1,8 @@
-// FalaFácil v13.3 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
+// FalaFácil v13.4 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '13.3';
+const CURRENT_DATA_VERSION = '13.4';
 
 const REVIEW_INTERVALS = [3, 7, 15, 30];
 
@@ -56,6 +56,11 @@ const DEFAULT_STATE = {
   dailyGoal: 15,
   accent: 'en-US',
   voiceGender: 'female',
+  dialogueAudioEnabled: true,
+  voiceFemale1: '',
+  voiceFemale2: '',
+  voiceMale1: '',
+  voiceMale2: '',
   rate: 0.95,
   sfxEnabled: true,
   userName: '',
