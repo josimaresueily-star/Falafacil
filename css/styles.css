@@ -2658,3 +2658,99 @@ select {
   color: var(--yellow);
   white-space: nowrap;
 }
+
+/* ==================== v13.4: SELETOR DE VOZES (2 FEM + 2 MASC) + GUIA HD ==================== */
+.voice-studio-box {
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.voice-studio-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.voice-refresh-btn {
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.voice-picker-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.voice-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.voice-picker-row label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.voice-picker-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-picker-ctrl select {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  font-family: inherit;
+}
+
+.btn-test-voice {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.hd-voice-box {
+  margin-top: 12px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+
+.hd-voice-box strong {
+  font-size: 0.8rem;
+  color: #93c5fd;
+  display: block;
+}
+
+.hd-voice-actions {
+  margin-top: 9px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hd-voice-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  width: 100%;
+  box-sizing: border-box;
+}
