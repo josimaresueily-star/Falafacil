@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=13.3" />
+  <link rel="stylesheet" href="/css/styles.css?v=13.4" />
 </head>
 <body>
   <div id="app">
@@ -401,18 +401,83 @@
             <select id="select-accent">
               <option value="en-US">🇺🇸 Inglês (EUA)</option>
               <option value="en-GB">🇬🇧 Inglês (Reino Unido)</option>
+              <option value="en-AU">🇦🇺 Inglês (Austrália)</option>
+              <option value="en-CA">🇨🇦 Inglês (Canadá)</option>
             </select>
           </div>
 
           <div class="setting-item">
             <div>
-              <strong>Voz da Conversação</strong>
-              <p class="muted">Escolha voz feminina ou masculina</p>
+              <strong>Sua Voz (Aluno)</strong>
+              <p class="muted">Nos diálogos, cada personagem usa automaticamente sua própria voz</p>
             </div>
             <select id="select-voice-gender">
               <option value="female">👩 Feminina</option>
               <option value="male">👨 Masculina</option>
             </select>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>🎧 Áudio Neural nos Diálogos</strong>
+              <p class="muted">Usa vozes de estúdio (MP3) na Etapa 4 quando disponíveis e voz do aparelho como reserva</p>
+            </div>
+            <select id="select-dialogue-audio">
+              <option value="on">Ativado</option>
+              <option value="off">Só aparelho</option>
+            </select>
+          </div>
+
+          <div class="voice-studio-box">
+            <div class="voice-studio-head">
+              <div>
+                <strong>🎙️ Vozes Instaladas (2 Fem + 2 Masc)</strong>
+                <p id="voices-count-label" class="muted" style="font-size:0.74rem;margin-top:2px;">Detectando vozes do aparelho...</p>
+              </div>
+              <button type="button" class="btn-secondary voice-refresh-btn" id="btn-refresh-voices" title="Recarregar vozes instaladas">🔄 Atualizar</button>
+            </div>
+            <p class="muted" style="font-size:0.75rem;margin-bottom:10px;line-height:1.35;">
+              Quando dois personagens do mesmo gênero conversam no diálogo, o app alterna automaticamente entre a <strong>Voz 1</strong> e a <strong>Voz 2</strong>.
+            </p>
+
+            <div class="voice-picker-grid">
+              <div class="voice-picker-row">
+                <label for="select-voice-f1">👩 Feminina 1</label>
+                <div class="voice-picker-ctrl">
+                  <select id="select-voice-f1"></select>
+                  <button type="button" class="icon-btn btn-test-voice" data-test-gender="female" data-test-slot="1" title="Ouvir Feminina 1">🔊</button>
+                </div>
+              </div>
+              <div class="voice-picker-row">
+                <label for="select-voice-f2">👩 Feminina 2</label>
+                <div class="voice-picker-ctrl">
+                  <select id="select-voice-f2"></select>
+                  <button type="button" class="icon-btn btn-test-voice" data-test-gender="female" data-test-slot="2" title="Ouvir Feminina 2">🔊</button>
+                </div>
+              </div>
+              <div class="voice-picker-row">
+                <label for="select-voice-m1">👨 Masculina 1</label>
+                <div class="voice-picker-ctrl">
+                  <select id="select-voice-m1"></select>
+                  <button type="button" class="icon-btn btn-test-voice" data-test-gender="male" data-test-slot="1" title="Ouvir Masculina 1">🔊</button>
+                </div>
+              </div>
+              <div class="voice-picker-row">
+                <label for="select-voice-m2">👨 Masculina 2</label>
+                <div class="voice-picker-ctrl">
+                  <select id="select-voice-m2"></select>
+                  <button type="button" class="icon-btn btn-test-voice" data-test-gender="male" data-test-slot="2" title="Ouvir Masculina 2">🔊</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hd-voice-box" id="hd-voice-box">
+              <strong>✨ Quer vozes ainda mais naturais em Alta Definição?</strong>
+              <p id="hd-voice-steps" class="muted" style="font-size:0.76rem;line-height:1.45;margin-top:5px;"></p>
+              <div class="hd-voice-actions">
+                <a id="btn-playstore-tts" class="btn-secondary hd-voice-link" href="https://play.google.com/store/apps/details?id=com.google.android.tts" target="_blank" rel="noopener noreferrer">📲 Vozes do Google (Play Store)</a>
+              </div>
+            </div>
           </div>
 
           <div class="setting-item">
@@ -528,7 +593,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v13.3</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v13.4</p>
       </section>
     </main>
 
@@ -621,14 +686,14 @@
     <div class="lesson-body" id="guide-modal-body"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=13.3"></script>
-  <script src="/js/guides-data.js?v=13.3"></script>
-  <script src="/js/supabase-config.js?v=13.3"></script>
-  <script src="/js/cloud.js?v=13.3"></script>
-  <script src="/js/storage.js?v=13.3"></script>
-  <script src="/js/sfx.js?v=13.3"></script>
-  <script src="/js/speech.js?v=13.3"></script>
-  <script src="/js/app.js?v=13.3"></script>
+  <script src="/js/levels-meta.js?v=13.4"></script>
+  <script src="/js/guides-data.js?v=13.4"></script>
+  <script src="/js/supabase-config.js?v=13.4"></script>
+  <script src="/js/cloud.js?v=13.4"></script>
+  <script src="/js/storage.js?v=13.4"></script>
+  <script src="/js/sfx.js?v=13.4"></script>
+  <script src="/js/speech.js?v=13.4"></script>
+  <script src="/js/app.js?v=13.4"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v13.3';
+const CACHE_NAME = 'falafacil-v13.4';
 const ASSETS = [
   '/',
   '/index.html',
@@ -94,7 +94,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(new Request(e.request.url, { cache: 'no-store' }))
       .then((resp) => {
-        if (resp && resp.ok) {
+        const ct = (resp && resp.headers && resp.headers.get('content-type') || '').toLowerCase();
+        const isMediaOrData = /\.(mp3|ogg|wav|webp|png|jpg|jpeg|svg|json)$/i.test(url.pathname);
+        if (resp && resp.ok && (!isMediaOrData || !ct.includes('text/html'))) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
         }
