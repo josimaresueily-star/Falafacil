@@ -44,7 +44,7 @@
   }
 
   // ==================== CARTÃO COMPARTILHÁVEL ESTILO CARTA COLECIONÁVEL + TROFÉU + QR CODE (v13.3) ====================
-  const FALAFACIL_QR_URL = 'https://falafacil-cqt.pages.dev';
+  const FALAFACIL_QR_URL = 'https://falafacil.app';
   const FALAFACIL_CARD_TEMPLATE_URL = '/assets/card-template.webp';
   const FALAFACIL_QR_MATRIX = ["11111110001110100001001111111", "10000010100101000101001000001", "10111010001100010011001011101", "10111010011111001010001011101", "10111010101011001011101011101", "10000010001110111101001000001", "11111110101010101010101111111", "00000000010010010111100000000", "10101010010010001100000010010", "10010000011011011100111001001", "00101011011010111100011110111", "11001100101111101111011100010", "11101011100010110100011001011", "11010100000100110100111001001", "01001111011001000000001011011", "10000001110110010110000011010", "00000111000100001100111001011", "01011001000011011110111001101", "10111010000100111110001110011", "01101001000101101111101101010", "10010010011000111111111110000", "00000000101100110001100010111", "11111110010011001101101011011", "10000010001000001101100011001", "10111010110010000100111110010", "10111010011010001101000110100", "10111010101001000001000111001", "10000010010000111101111110010", "11111110110110101101111110011"];
 
@@ -79,7 +79,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.4';
+      img.src = url + '?v=13.5';
     });
   }
 
@@ -298,7 +298,7 @@
       drawOutlinedText(ctx, bar.label, bx + 22, y + bh / 2 + 1, '#ffffff', ink, 6);
     });
 
-    // 7. QR Code real e escaneável (https://falafacil-cqt.pages.dev) no quadro branco inferior direito
+    // 7. QR Code real e escaneável (https://falafacil.app) no quadro branco inferior direito
     const N = FALAFACIL_QR_MATRIX.length;
     const modPx = 7;
     const qpx = N * modPx;
@@ -612,7 +612,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.4`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.5`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -2045,7 +2045,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.4` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.5` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';

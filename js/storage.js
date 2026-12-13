@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
-const CURRENT_DATA_VERSION = '13.4';
+const CURRENT_DATA_VERSION = '13.5';
 
 const REVIEW_INTERVALS = [3, 7, 15, 30];
 

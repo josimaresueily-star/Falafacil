@@ -81,7 +81,7 @@ window.SCENARIOS = [
       },
       {
         "en": "It's a pleasure to meet you.",
-        "pt": "É um prazer conhecê-lo(a).",
+        "pt": "É um prazer te conhecer.",
         "distractor": "",
         "emoji": "🤝",
         "tip": "Versão um pouco mais formal/educada."
@@ -300,14 +300,14 @@ window.SCENARIOS = [
       },
       {
         "en": "I'm trying to get to this hotel.",
-        "pt": "Estou tentando chegar neste hotel.",
+        "pt": "Estou tentando chegar nesse hotel.",
         "distractor": "",
         "emoji": "🏨",
         "tip": "Mostre o endereço no celular junto."
       },
       {
         "en": "I'm looking for a restaurant nearby.",
-        "pt": "Estou procurando um restaurante por aqui perto.",
+        "pt": "Estou procurando um restaurante aqui perto.",
         "distractor": "",
         "emoji": "🍽️",
         "tip": "Nearby = por perto."
@@ -412,7 +412,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Walk down Fifth Avenue and turn right.",
-        "pt": "Caminhe pela Quinta Avenida e vire à direita.",
+        "pt": "Desça a Quinta Avenida e vire à direita.",
         "distractor": "",
         "emoji": "➡️",
         "tip": "Walk down = descer/caminhar pela rua."
@@ -440,7 +440,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Go over the bridge.",
-        "pt": "Passe por cima da ponte.",
+        "pt": "Atravesse a ponte.",
         "distractor": "",
         "emoji": "🌉",
         "tip": "Por baixo = 'Go under the bridge.'"
@@ -461,7 +461,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Keep going.",
-        "pt": "Continue indo.",
+        "pt": "Continue em frente.",
         "distractor": "",
         "emoji": "➡️",
         "tip": "Ou: 'Continue in that direction.'"
@@ -475,14 +475,14 @@ window.SCENARIOS = [
       },
       {
         "en": "It's next to the bank.",
-        "pt": "É ao lado do banco.",
+        "pt": "Fica ao lado do banco.",
         "distractor": "",
         "emoji": "🏦",
         "tip": "Também: beside, near, between, in front of, across from, behind."
       },
       {
         "en": "It's on the corner.",
-        "pt": "É na esquina.",
+        "pt": "Fica na esquina.",
         "distractor": "",
         "emoji": "📐",
         "tip": "On the corner = na esquina."
@@ -589,7 +589,7 @@ window.SCENARIOS = [
     "phrases": [
       {
         "en": "Can I have a coffee, please?",
-        "pt": "Pode me ver um café, por favor?",
+        "pt": "Pode me trazer um café, por favor?",
         "distractor": "Onde fica o banheiro?",
         "emoji": "☕",
         "tip": "Muito mais educado do que 'I want...'."
@@ -617,21 +617,21 @@ window.SCENARIOS = [
       },
       {
         "en": "What can I get for you?",
-        "pt": "O que posso servir para você?",
+        "pt": "O que você vai querer?",
         "distractor": "",
         "emoji": "☕",
         "tip": "Pergunta padrão do atendente no balcão."
       },
       {
         "en": "For here, please.",
-        "pt": "Para comer aqui, por favor.",
+        "pt": "Pra aqui mesmo, por favor.",
         "distractor": "",
         "emoji": "🪑",
         "tip": "Oposto de 'To go, please.'"
       },
       {
         "en": "Could I get an iced coffee?",
-        "pt": "Poderia me ver um café gelado?",
+        "pt": "Poderia me trazer um café gelado?",
         "distractor": "",
         "emoji": "🧊",
         "tip": "Iced = gelado; Hot = quente."
@@ -674,7 +674,7 @@ window.SCENARIOS = [
     ],
     "builder": [
       {
-        "pt": "Pode me ver um café para viagem?",
+        "pt": "Pode me trazer um café para viagem?",
         "fixed": "Can I have",
         "variable": "a coffee",
         "extra": "to go?",
@@ -698,7 +698,7 @@ window.SCENARIOS = [
       {
         "speaker": "Barista",
         "en": "Good morning! Welcome! What can I get for you?",
-        "pt": "Bom dia! Bem-vindo! O que posso servir para você?",
+        "pt": "Bom dia! Bem-vindo! O que você vai querer?",
         "options": [
           {
             "en": "Hi! Can I have a medium coffee with milk, no sugar, please?",
@@ -766,7 +766,7 @@ window.SCENARIOS = [
     "phrases": [
       {
         "en": "Sorry, I didn't catch that.",
-        "pt": "Desculpa, não entendi o que disse.",
+        "pt": "Desculpa, não entendi o que você disse.",
         "distractor": "Eu falo inglês muito bem.",
         "emoji": "👂",
         "tip": "Soa muito mais natural que 'I don't understand'."
@@ -999,7 +999,7 @@ window.SCENARIOS = [
       },
       {
         "en": "We are out of stock.",
-        "pt": "Estamos sem estoque.",
+        "pt": "Está em falta no momento.",
         "distractor": "",
         "emoji": "📦",
         "tip": "Out of stock = esgotado."
@@ -1066,7 +1066,7 @@ window.SCENARIOS = [
       {
         "speaker": "Funcionário",
         "en": "Hi! Welcome! Can I help you find anything?",
-        "pt": "Oi! Bem-vindo! Posso ajudar a encontrar algo?",
+        "pt": "Oi! Bem-vindo! Posso te ajudar a encontrar alguma coisa?",
         "options": [
           {
             "en": "Excuse me, where can I find the bread and rice?",
@@ -1148,7 +1148,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Can I have a window seat?",
-        "pt": "Posso ficar no assento da janela?",
+        "pt": "Posso ficar com um assento na janela?",
         "distractor": "Posso despachar esta mala?",
         "emoji": "🪟",
         "tip": "Corredor = aisle seat (pronuncia-se áil)."
@@ -1169,7 +1169,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Can I get a seat near the aisle?",
-        "pt": "Posso pegar um assento perto do corredor?",
+        "pt": "Posso ficar num assento no corredor?",
         "distractor": "",
         "emoji": "💺",
         "tip": "Aisle = corredor."
@@ -1182,8 +1182,8 @@ window.SCENARIOS = [
         "tip": "Check in luggage = despachar mala."
       },
       {
-        "en": "Are you checking in your luggage or carry-on?",
-        "pt": "Você vai despachar sua bagagem ou é bagagem de mão?",
+        "en": "Are you checking any luggage, or is it carry-on only?",
+        "pt": "Você vai despachar alguma bagagem ou só leva bagagem de mão?",
         "distractor": "",
         "emoji": "🎒",
         "tip": "Carry-on = bagagem de mão."
@@ -1217,8 +1217,8 @@ window.SCENARIOS = [
         "tip": "Fasten your seatbelt = aperte o cinto."
       },
       {
-        "en": "Place electronic devices into airplane mode.",
-        "pt": "Coloque os dispositivos eletrônicos no modo avião.",
+        "en": "Please put electronic devices in airplane mode.",
+        "pt": "Coloquem os aparelhos eletrônicos em modo avião.",
         "distractor": "",
         "emoji": "📱",
         "tip": "Airplane mode = modo avião."
@@ -1232,7 +1232,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Thanks for flying with us.",
-        "pt": "Obrigado por voar conosco.",
+        "pt": "Obrigado por voar com a gente.",
         "distractor": "",
         "emoji": "🛫",
         "tip": "Despedida da tripulação."
@@ -1264,7 +1264,7 @@ window.SCENARIOS = [
         ]
       },
       {
-        "pt": "Posso ficar no assento da janela?",
+        "pt": "Posso ficar com um assento na janela?",
         "fixed": "Can I have",
         "variable": "a window seat?",
         "extra": "",
@@ -1292,8 +1292,8 @@ window.SCENARIOS = [
       },
       {
         "speaker": "Atendente",
-        "en": "Thank you. Are you checking in your luggage or just carry-on?",
-        "pt": "Obrigado. Você vai despachar sua bagagem ou é só bagagem de mão?",
+        "en": "Thank you. Are you checking any luggage, or is it carry-on only?",
+        "pt": "Obrigado. Você vai despachar alguma bagagem ou só leva bagagem de mão?",
         "options": [
           {
             "en": "I need to check in my luggage. Can I have a window seat, please?",
@@ -1323,7 +1323,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Gate B12. Walk straight and follow the signs. Enjoy your trip!",
-        "pt": "Portão B12. Siga em frente e acompanhe as placas. Aproveite sua viagem!",
+        "pt": "Portão B12. Siga em frente e siga as placas. Boa viagem!",
         "options": [
           {
             "en": "Got it! Thank you so much. Have a nice day!",
@@ -1409,7 +1409,7 @@ window.SCENARIOS = [
       },
       {
         "en": "What's the purpose of your visit?",
-        "pt": "Qual é o propósito da sua visita?",
+        "pt": "Qual é o motivo da sua visita?",
         "distractor": "",
         "emoji": "❓",
         "tip": "Pergunta mais comum da imigração."
@@ -1493,7 +1493,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How much currency are you carrying?",
-        "pt": "Quanto de dinheiro você está carregando?",
+        "pt": "Quanto dinheiro você está trazendo?",
         "distractor": "",
         "emoji": "💵",
         "tip": "Currency = moeda / dinheiro em espécie."
@@ -1547,7 +1547,7 @@ window.SCENARIOS = [
       {
         "speaker": "Oficial",
         "en": "What's the purpose of your visit? Business or pleasure?",
-        "pt": "Qual é o propósito da sua visita? Negócios ou lazer?",
+        "pt": "Qual é o motivo da sua visita? Negócios ou lazer?",
         "options": [
           {
             "en": "I'm here on vacation. Are you asking how long I'm staying?",
@@ -1606,7 +1606,7 @@ window.SCENARIOS = [
         "tip": "Funciona para táxis e motoristas de aplicativo."
       },
       {
-        "en": "Does this bus go to downtown?",
+        "en": "Does this bus go downtown?",
         "pt": "Esse ônibus vai para o centro?",
         "distractor": "Esse ônibus está atrasado?",
         "emoji": "🚌",
@@ -1635,7 +1635,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How much is the fare?",
-        "pt": "Quanto custa a tarifa/corrida?",
+        "pt": "Quanto fica a corrida?",
         "distractor": "",
         "emoji": "💵",
         "tip": "Fare = valor da passagem ou corrida."
@@ -1739,7 +1739,7 @@ window.SCENARIOS = [
       {
         "speaker": "Motorista",
         "en": "Not too bad, about fifteen minutes. Would you like the AC on?",
-        "pt": "Não está ruim, cerca de quinze minutos. Gostaria do ar-condicionado ligado?",
+        "pt": "Não está ruim, cerca de quinze minutos. Quer que eu ligue o ar-condicionado?",
         "options": [
           {
             "en": "Yes, please! Could you turn on the AC?",
@@ -1826,14 +1826,14 @@ window.SCENARIOS = [
       },
       {
         "en": "My key card isn't working.",
-        "pt": "Meu cartão-chave não está funcionando.",
+        "pt": "Meu cartão do quarto não está funcionando.",
         "distractor": "",
         "emoji": "💳",
         "tip": "Acontece com frequência em hotéis."
       },
       {
         "en": "Could I get a late check-out?",
-        "pt": "Poderia pedir um check-out mais tarde?",
+        "pt": "Posso fazer o check-out mais tarde?",
         "distractor": "",
         "emoji": "🕒",
         "tip": "Late check-out = saída estendida."
@@ -1893,7 +1893,7 @@ window.SCENARIOS = [
             "correct": true
           },
           {
-            "en": "Does this bus go to downtown?",
+            "en": "Does this bus go downtown?",
             "correct": false
           }
         ]
@@ -1901,7 +1901,7 @@ window.SCENARIOS = [
       {
         "speaker": "Recepção",
         "en": "Yes! Can I see your passport, please? You're in room 302 on the third floor.",
-        "pt": "Sim! Posso ver seu passaporte, por favor? Você está no quarto 302 no terceiro andar.",
+        "pt": "Sim! Posso ver seu passaporte, por favor? Seu quarto é o 302, no terceiro andar.",
         "options": [
           {
             "en": "Sure, here it is. What's the Wi-Fi password and what time is breakfast?",
@@ -1916,7 +1916,7 @@ window.SCENARIOS = [
       {
         "speaker": "Recepção",
         "en": "Breakfast is from 7 to 10 AM, and the Wi-Fi password is on your key card.",
-        "pt": "O café é das 7h às 10h, e a senha do Wi-Fi está no seu cartão-chave.",
+        "pt": "O café é das 7h às 10h, e a senha do Wi-Fi está no seu cartão do quarto.",
         "options": [
           {
             "en": "Great! Also, could I get extra towels later?",
@@ -1931,7 +1931,7 @@ window.SCENARIOS = [
       {
         "speaker": "Recepção",
         "en": "Of course, we'll send them up right away. Enjoy your stay!",
-        "pt": "Claro, vamos enviar já já. Aproveite sua estadia!",
+        "pt": "Claro, já mandamos para o seu quarto. Boa estadia!",
         "options": [
           {
             "en": "Thank you so much! See you later!",
@@ -2010,7 +2010,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How long is the wait?",
-        "pt": "Quanto tempo está a fila/espera?",
+        "pt": "Quanto tempo de espera?",
         "distractor": "",
         "emoji": "⏳",
         "tip": "Ótimo para decidir se vale esperar."
@@ -2031,7 +2031,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Can I re-enter later today?",
-        "pt": "Posso entrar novamente mais tarde hoje?",
+        "pt": "Posso voltar a entrar mais tarde, ainda hoje?",
         "distractor": "",
         "emoji": "🔄",
         "tip": "Útil em parques e museus grandes."
@@ -2159,7 +2159,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Please wait to be seated.",
-        "pt": "Por favor, aguarde para ser acomodado.",
+        "pt": "Por favor, aguarde um momento que já te levamos à mesa.",
         "distractor": "",
         "emoji": "🛎️",
         "tip": "Muito comum em placas na entrada de restaurantes."
@@ -2229,7 +2229,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I'll go with the fish.",
-        "pt": "Eu vou ficar com o peixe.",
+        "pt": "Eu vou querer o peixe.",
         "distractor": "",
         "emoji": "🐟",
         "tip": "'I'll go with...' = 'Vou escolher / ficar com...'."
@@ -2239,14 +2239,14 @@ window.SCENARIOS = [
         "pt": "Posso pedir uma água, por favor?",
         "distractor": "",
         "emoji": "💧",
-        "tip": "Para água da torneira (grátis nos EUA): 'tap water'."
+        "tip": "Para água da casa (grátis nos EUA): 'tap water'."
       },
       {
         "en": "Can I have some tap water, please?",
-        "pt": "Você pode me trazer água da torneira, por favor?",
+        "pt": "Você pode me trazer água da casa, por favor?",
         "distractor": "",
         "emoji": "🚰",
-        "tip": "Nos EUA, água da torneira em restaurantes costuma ser gratuita."
+        "tip": "Nos EUA, água da casa em restaurantes costuma ser gratuita."
       },
       {
         "en": "Are you ready to order, or do you need a few more minutes?",
@@ -2278,7 +2278,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How would you like your steak?",
-        "pt": "Como você gostaria do seu bife?",
+        "pt": "Qual é o ponto do seu bife?",
         "distractor": "",
         "emoji": "🥩",
         "tip": "Pontos: Rare (malpassado), Medium rare, Medium (ao ponto), Medium well, Well done (bem passado)."
@@ -2378,7 +2378,7 @@ window.SCENARIOS = [
     "phrases": [
       {
         "en": "I'm allergic to nuts.",
-        "pt": "Sou alérgico(a) a nozes.",
+        "pt": "Sou alérgico(a) a castanhas e nozes.",
         "distractor": "Eu adoro nozes.",
         "emoji": "⚠️",
         "tip": "Milk (leite), shrimp (camarão), gluten (glúten)."
@@ -2511,7 +2511,7 @@ window.SCENARIOS = [
       {
         "speaker": "Garçom",
         "en": "Yes, service is already included. Thank you for coming!",
-        "pt": "Sim, o serviço já está incluído. Obrigado por virem!",
+        "pt": "Sim, o serviço já está incluído. Obrigado pela visita!",
         "options": [
           {
             "en": "Thank you so much! Have a great evening. Bye!",
@@ -2548,14 +2548,14 @@ window.SCENARIOS = [
       },
       {
         "en": "Do you have this in medium?",
-        "pt": "Você tem isso no médio?",
+        "pt": "Tem esse no tamanho M?",
         "distractor": "Você tem isso em azul?",
         "emoji": "📏",
         "tip": "Small (P), Medium (M), Large (G)."
       },
       {
         "en": "It's a bit too tight.",
-        "pt": "Está um pouco apertado.",
+        "pt": "Está um pouco apertado demais pra mim.",
         "distractor": "Serviu perfeitamente.",
         "emoji": "🤏",
         "tip": "It fits great! = Serviu perfeitamente!"
@@ -2632,7 +2632,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Do you have it in stock?",
-        "pt": "Você tem no estoque?",
+        "pt": "Você tem em estoque?",
         "distractor": "",
         "emoji": "📦",
         "tip": "In stock = disponível em estoque."
@@ -2646,7 +2646,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Sorry, we're out of stock.",
-        "pt": "Desculpe, estamos sem estoque.",
+        "pt": "Desculpa, esse está em falta.",
         "distractor": "",
         "emoji": "❌",
         "tip": "Out of stock = esgotado."
@@ -2674,14 +2674,14 @@ window.SCENARIOS = [
       },
       {
         "en": "Let me try it on.",
-        "pt": "Deixe-me experimentar isso.",
+        "pt": "Deixa eu experimentar.",
         "distractor": "",
         "emoji": "👗",
         "tip": "Try it on = provar a peça."
       },
       {
         "en": "I think it fits me well.",
-        "pt": "Acho que me serviu bem.",
+        "pt": "Acho que serviu certinho.",
         "distractor": "",
         "emoji": "✨",
         "tip": "Fit = servir (tamanho)."
@@ -2695,7 +2695,7 @@ window.SCENARIOS = [
       },
       {
         "en": "That shirt really suits you.",
-        "pt": "Aquela camisa te favoreceu muito.",
+        "pt": "Aquela camisa ficou muito bem em você.",
         "distractor": "",
         "emoji": "👔",
         "tip": "Elogio muito natural."
@@ -2738,7 +2738,7 @@ window.SCENARIOS = [
     ],
     "builder": [
       {
-        "pt": "Você tem isso no médio?",
+        "pt": "Tem esse no tamanho M?",
         "fixed": "Do you have this",
         "variable": "in medium?",
         "extra": "",
@@ -2878,15 +2878,15 @@ window.SCENARIOS = [
         "tip": "Para emergências médicas."
       },
       {
-        "en": "I've been prescribed medication from the doctor.",
-        "pt": "O médico me prescreveu uma medicação.",
+        "en": "The doctor prescribed me some medication.",
+        "pt": "O médico me receitou um remédio.",
         "distractor": "",
         "emoji": "📋",
         "tip": "Prescribed = prescrito/receitado."
       },
       {
-        "en": "I got some drugs from the doctor.",
-        "pt": "Peguei alguns remédios com o médico.",
+        "en": "The doctor gave me some medication.",
+        "pt": "O médico me passou uns remédios.",
         "distractor": "",
         "emoji": "💊",
         "tip": "Em inglês, 'drugs' também significa medicamentos."
@@ -2935,21 +2935,21 @@ window.SCENARIOS = [
       },
       {
         "en": "You have to see a doctor to get a prescription.",
-        "pt": "Você precisa ver um médico para pegar uma receita.",
+        "pt": "Você precisa ir a um médico para pegar uma receita.",
         "distractor": "",
         "emoji": "🩺",
         "tip": "Comum em farmácias para antibióticos."
       },
       {
         "en": "I'm feeling sick.",
-        "pt": "Estou me sentindo doente / enjoado.",
+        "pt": "Estou me sentindo mal.",
         "distractor": "",
         "emoji": "🤢",
         "tip": "Ou simplesmente 'I'm sick.'"
       },
       {
         "en": "I feel like vomiting.",
-        "pt": "Estou com vontade de vomitar.",
+        "pt": "Estou enjoado(a), querendo vomitar.",
         "distractor": "",
         "emoji": "🤮",
         "tip": "Mais informal: 'I'm going to throw up.'"
@@ -3019,7 +3019,7 @@ window.SCENARIOS = [
       },
       {
         "en": "My foot hurts.",
-        "pt": "Meu pé dói.",
+        "pt": "Meu pé está doendo.",
         "distractor": "",
         "emoji": "🦶",
         "tip": "Use '[parte do corpo] hurts' para qualquer dor."
@@ -3033,7 +3033,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Hi, can I have some Tylenol, please?",
-        "pt": "Oi, posso pegar um Tylenol, por favor?",
+        "pt": "Oi, você tem Tylenol, por favor?",
         "distractor": "",
         "emoji": "💊",
         "tip": "Analgésico muito comum nos EUA."
@@ -3079,7 +3079,7 @@ window.SCENARIOS = [
       {
         "speaker": "Farmacêutico",
         "en": "Hello! How can I help you today?",
-        "pt": "Olá! Como posso ajudar hoje?",
+        "pt": "Olá! Como posso ajudar?",
         "options": [
           {
             "en": "Hi! Can I talk to the pharmacist? I have a headache and a sore throat.",
@@ -3200,7 +3200,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Hello! Welcome to customer service. How can I help you?",
-        "pt": "Olá! Bem-vindo ao atendimento ao cliente. Como posso ajudar?",
+        "pt": "Olá! Bem-vindo(a) ao balcão de atendimento. Como posso ajudar?",
         "options": [
           {
             "en": "Hi! I'd like to return this charger. It doesn't work.",
@@ -3245,7 +3245,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Done! The refund will show up in two days. Anything else?",
-        "pt": "Pronto! O reembolso aparecerá em dois dias. Mais alguma coisa?",
+        "pt": "Pronto! O reembolso cai em dois dias. Mais alguma coisa?",
         "options": [
           {
             "en": "That's all, thank you for your patience! Have a nice day, bye!",
@@ -3268,7 +3268,7 @@ window.SCENARIOS = [
     "phrases": [
       {
         "en": "How's it going?",
-        "pt": "Como vão as coisas? / Tudo bem?",
+        "pt": "E aí, tudo bem?",
         "distractor": "Para onde você vai?",
         "emoji": "😄",
         "tip": "Resposta natural: 'Pretty good, and you?'"
@@ -3331,7 +3331,7 @@ window.SCENARIOS = [
       },
       {
         "en": "That sounds amazing!",
-        "pt": "Isso parece incrível!",
+        "pt": "Que incrível!",
         "distractor": "",
         "emoji": "🤩",
         "tip": "Ótima reação para demonstrar interesse."
@@ -3422,7 +3422,7 @@ window.SCENARIOS = [
       {
         "speaker": "Colega",
         "en": "Busy, but good! I have to run now. See you around!",
-        "pt": "Corrida, mas boa! Preciso ir agora. Até mais!",
+        "pt": "Foi corrida, mas boa! Preciso ir agora. Até mais!",
         "options": [
           {
             "en": "It was great talking to you! Have a nice weekend, bye!",
@@ -3480,14 +3480,14 @@ window.SCENARIOS = [
       },
       {
         "en": "Do you want to hang out?",
-        "pt": "Você quer sair / dar uma volta?",
+        "pt": "Você quer sair?",
         "distractor": "",
         "emoji": "🎉",
         "tip": "Hang out = passar um tempo junto sem formalidade."
       },
       {
         "en": "Where should we meet?",
-        "pt": "Onde devemos nos encontrar?",
+        "pt": "Onde a gente se encontra?",
         "distractor": "",
         "emoji": "📍",
         "tip": "Direto e prático."
@@ -3554,7 +3554,7 @@ window.SCENARIOS = [
       {
         "speaker": "Amigo",
         "en": "Hey! Long time no see! How's it going?",
-        "pt": "Ei! Quanto tempo! Como vão as coisas?",
+        "pt": "Ei! Quanto tempo! E aí, tudo bem?",
         "options": [
           {
             "en": "Pretty good! Are you free on Friday? Let's grab a coffee!",
@@ -3776,7 +3776,7 @@ window.SCENARIOS = [
       {
         "speaker": "Chefe",
         "en": "Perfect! Thanks for the update. Have a productive day!",
-        "pt": "Perfeito! Obrigado pela atualização. Tenha um dia produtivo!",
+        "pt": "Perfeito! Obrigado pelo retorno. Bom trabalho!",
         "options": [
           {
             "en": "Thanks, everyone! Have a great day. Bye!",
@@ -3848,7 +3848,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Here's my number.",
-        "pt": "Aqui está o meu número.",
+        "pt": "Anota meu número.",
         "distractor": "",
         "emoji": "🔢",
         "tip": "Para passar seu telefone."
@@ -3911,7 +3911,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Hello, this is Carina calling for John.",
-        "pt": "Alô, aqui é a Carina ligando para o John.",
+        "pt": "Alô, aqui é a Carina. Queria falar com o John.",
         "distractor": "",
         "emoji": "👋",
         "tip": "No telefone em inglês, usa-se 'This is [nome]' em vez de 'I am'."
@@ -3932,7 +3932,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Speaking.",
-        "pt": "É ele / ela mesmo.",
+        "pt": "Sou eu.",
         "distractor": "",
         "emoji": "🗣️",
         "tip": "Quando ligam procurando por você mesmo."
@@ -3960,7 +3960,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Sure, would you mind holding?",
-        "pt": "Claro, você se importa de aguardar na linha?",
+        "pt": "Claro, pode aguardar um momento?",
         "distractor": "",
         "emoji": "⏳",
         "tip": "Hold = aguardar na linha."
@@ -3995,7 +3995,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I can't get through.",
-        "pt": "Não consigo completar a ligação.",
+        "pt": "Não consigo falar / a ligação não completa.",
         "distractor": "",
         "emoji": "📵",
         "tip": "Get through = conseguir completar a chamada."
@@ -4015,15 +4015,15 @@ window.SCENARIOS = [
         "tip": "Ou: 'Could you speak louder, please?'"
       },
       {
-        "en": "Sorry, your voice is cracking.",
-        "pt": "Desculpe, sua voz está cortando.",
+        "en": "Sorry, you're breaking up.",
+        "pt": "Desculpe, você está cortando.",
         "distractor": "",
         "emoji": "📡",
         "tip": "Equivalente a 'You're breaking up.'"
       },
       {
         "en": "Sorry, I think I lost my connection.",
-        "pt": "Desculpe, acho que perdi a conexão.",
+        "pt": "Desculpe, acho que caiu minha ligação.",
         "distractor": "",
         "emoji": "📶",
         "tip": "Quando cai: 'We got cut off.'"
@@ -4247,7 +4247,7 @@ window.SCENARIOS = [
       {
         "speaker": "Local",
         "en": "Oh no! Let's calm down. Do you need to call the police?",
-        "pt": "Ah não! Vamos manter a calma. Você precisa chamar a polícia?",
+        "pt": "Ah não! Calma, vamos com calma. Você precisa chamar a polícia?",
         "options": [
           {
             "en": "Yes, please call the police. My phone is dead, can I make a call?",
@@ -4262,7 +4262,7 @@ window.SCENARIOS = [
       {
         "speaker": "Local",
         "en": "Of course, use my phone! The police station is two blocks straight down this street.",
-        "pt": "Claro, use meu celular! A delegacia fica a dois quarteirões reto nesta rua.",
+        "pt": "Claro, usa meu celular! A delegacia fica a dois quarteirões daqui, seguindo reto por esta rua.",
         "options": [
           {
             "en": "Thank you! I need to file a police report and go to the embassy.",
@@ -4277,7 +4277,7 @@ window.SCENARIOS = [
       {
         "speaker": "Local",
         "en": "I'll walk with you to the station so you're safe.",
-        "pt": "Eu vou caminhando com você até a delegacia para você ficar seguro.",
+        "pt": "Eu vou com você até a delegacia pra você não ir sozinho(a).",
         "options": [
           {
             "en": "Please stay with me. Thank you so much for your help!",
@@ -4321,14 +4321,14 @@ window.SCENARIOS = [
       },
       {
         "en": "I am focused.",
-        "pt": "Eu sou focado.",
+        "pt": "Sou uma pessoa focada.",
         "distractor": "",
         "emoji": "🎯",
         "tip": "Adjetivo direto e positivo."
       },
       {
         "en": "I am driven and motivated.",
-        "pt": "Eu sou determinado e motivado.",
+        "pt": "Sou empenhado(a) e motivado(a).",
         "distractor": "",
         "emoji": "🚀",
         "tip": "Driven = movido por objetivos / determinado."
@@ -4363,14 +4363,14 @@ window.SCENARIOS = [
       },
       {
         "en": "Describe yourself.",
-        "pt": "Descreva-se.",
+        "pt": "Fale sobre você.",
         "distractor": "",
         "emoji": "🪞",
         "tip": "Prepare 2 ou 3 frases curtas sobre seu estilo de trabalho."
       },
       {
         "en": "Let me describe myself. I am a hard worker.",
-        "pt": "Deixe-me me descrever. Sou muito trabalhador.",
+        "pt": "Vou falar um pouco de mim: sou muito trabalhador(a).",
         "distractor": "",
         "emoji": "💼",
         "tip": "Complete com: 'I believe in cooperation and strong leadership, but I can also be a follower.'"
@@ -4419,21 +4419,21 @@ window.SCENARIOS = [
       },
       {
         "en": "I'm looking for a new challenge to apply my growing talents.",
-        "pt": "Estou procurando um novo desafio para aplicar meus talentos crescentes.",
+        "pt": "Estou procurando um novo desafio para colocar minhas habilidades em prática.",
         "distractor": "",
         "emoji": "✨",
         "tip": "Resposta elegante e positiva."
       },
       {
         "en": "I'm not inspired by my current company's mission.",
-        "pt": "Não me sinto inspirado pela missão da minha empresa atual.",
+        "pt": "Não me identifico com a missão da minha empresa atual.",
         "distractor": "",
         "emoji": "🧭",
         "tip": "Mostra que você valoriza propósito."
       },
       {
         "en": "I have a unique set of experiences that I will bring to the table.",
-        "pt": "Tenho um conjunto único de experiências que vou oferecer.",
+        "pt": "Tenho uma experiência diferenciada que posso trazer para a empresa.",
         "distractor": "",
         "emoji": "🤝",
         "tip": "'Bring to the table' = contribuir / agregar valor."
@@ -4461,7 +4461,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I received my bachelor's degree in 2010.",
-        "pt": "Recebi meu diploma de graduação em 2010.",
+        "pt": "Concluí minha graduação em 2010.",
         "distractor": "",
         "emoji": "📜",
         "tip": "Bachelor's degree = graduação; Master's = mestrado; PhD = doutorado."
@@ -4613,28 +4613,28 @@ window.SCENARIOS = [
     "phrases": [
       {
         "en": "What are three things your former manager would like you to improve on?",
-        "pt": "Quais são três coisas que seu antigo gerente gostaria que você melhorasse?",
+        "pt": "Quais são três coisas que seu ex-chefe diria que você precisa melhorar?",
         "distractor": "",
         "emoji": "📋",
         "tip": "Improve on = melhorar em algo."
       },
       {
         "en": "He would say that I could be better at communication skills.",
-        "pt": "Ele diria que eu poderia ser melhor em habilidades de comunicação.",
+        "pt": "Ele diria que eu preciso melhorar minha comunicação.",
         "distractor": "",
         "emoji": "🗣️",
         "tip": "Também: 'organizational skills' ou 'my English'."
       },
       {
         "en": "Tell me about a time you made a mistake.",
-        "pt": "Conte-me sobre uma vez em que você cometeu um erro.",
+        "pt": "Me conte uma situação em que você cometeu um erro.",
         "distractor": "",
         "emoji": "⚠️",
         "tip": "Foque em como você resolveu e o que aprendeu."
       },
       {
         "en": "I fixed this mistake in one hour and added a check to my checklist.",
-        "pt": "Consertei esse erro em uma hora e adicionei uma verificação à minha lista.",
+        "pt": "Corrigi o erro em uma hora e incluí uma etapa de conferência no meu checklist.",
         "distractor": "",
         "emoji": "✅",
         "tip": "Mostra responsabilidade e prevenção."
@@ -4647,15 +4647,15 @@ window.SCENARIOS = [
         "tip": "Deal with = lidar com."
       },
       {
-        "en": "Give a time when you went above and beyond for a project.",
-        "pt": "Cite uma vez em que você foi além dos requisitos de um projeto.",
+        "en": "Tell me about a time when you went above and beyond on a project.",
+        "pt": "Conte uma situação em que você foi além do esperado num projeto.",
         "distractor": "",
         "emoji": "🌟",
         "tip": "Go above and beyond = superar expectativas."
       },
       {
         "en": "I try to go above and beyond for my colleagues and my boss.",
-        "pt": "Eu tento ir além pelos meus colegas e pelo meu chefe.",
+        "pt": "Eu tento fazer mais do que o esperado pelos meus colegas e pelo meu chefe.",
         "distractor": "",
         "emoji": "🤝",
         "tip": "Expressão muito bem vista em entrevistas."
@@ -4683,14 +4683,14 @@ window.SCENARIOS = [
       },
       {
         "en": "I am a good leader when I plan my own projects, and a good follower with a clear action plan.",
-        "pt": "Sou bom líder quando planejo meus projetos e bom seguidor com um plano claro.",
+        "pt": "Sei liderar quando planejo meus projetos e sei seguir bem as orientações quando há um plano claro.",
         "distractor": "",
         "emoji": "⚖️",
         "tip": "Resposta equilibrada e madura."
       },
       {
         "en": "Are you willing to relocate?",
-        "pt": "Você está disposto a se mudar?",
+        "pt": "Você estaria disposto(a) a mudar de cidade?",
         "distractor": "",
         "emoji": "✈️",
         "tip": "Também: 'Are you willing to travel?' (disposto a viajar)."
@@ -4704,7 +4704,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I'm available every weekday.",
-        "pt": "Estou disponível todos os dias úteis.",
+        "pt": "Estou disponível de segunda a sexta.",
         "distractor": "",
         "emoji": "🗓️",
         "tip": "Ou: 'I'm available the whole year' / 'most mornings and every afternoon.'"
@@ -4746,28 +4746,28 @@ window.SCENARIOS = [
       },
       {
         "en": "What makes you uncomfortable? Office gossip.",
-        "pt": "O que te deixa desconfortável? Fofoca no escritório.",
+        "pt": "O que deixa você desconfortável? Fofoca no trabalho.",
         "distractor": "",
         "emoji": "🤫",
         "tip": "Office gossip = fofoca no ambiente de trabalho."
       },
       {
         "en": "What questions haven't I asked you?",
-        "pt": "Quais perguntas eu ainda não te fiz?",
+        "pt": "O que eu ainda não perguntei e você gostaria de comentar?",
         "distractor": "",
         "emoji": "❓",
         "tip": "Responda: 'I would like to talk more about my technical background.'"
       },
       {
         "en": "What questions do you have for me?",
-        "pt": "Quais perguntas você tem para mim?",
+        "pt": "Você tem alguma pergunta para mim?",
         "distractor": "",
         "emoji": "💬",
         "tip": "Sempre tenha 2 ou 3 perguntas prontas!"
       },
       {
         "en": "I would like to discuss my salary expectations.",
-        "pt": "Eu gostaria de conversar sobre minhas expectativas salariais.",
+        "pt": "Eu gostaria de falar sobre minha pretensão salarial.",
         "distractor": "",
         "emoji": "💰",
         "tip": "Salary expectations = pretensão salarial."
@@ -4781,7 +4781,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How big is the company now?",
-        "pt": "Qual é o tamanho da empresa agora?",
+        "pt": "Quantos funcionários a empresa tem hoje?",
         "distractor": "",
         "emoji": "🏗️",
         "tip": "Mostra interesse no crescimento da empresa."
@@ -4866,7 +4866,7 @@ window.SCENARIOS = [
       {
         "speaker": "Entrevistador",
         "en": "Great attitude! Are you willing to travel, and are you available every weekday?",
-        "pt": "Ótima atitude! Você está disposto a viajar e está disponível todos os dias úteis?",
+        "pt": "Ótima atitude! Você está disposto a viajar e está disponível de segunda a sexta?",
         "options": [
           {
             "en": "Yes, I would be happy to travel, and I'm available every weekday.",
@@ -4881,7 +4881,7 @@ window.SCENARIOS = [
       {
         "speaker": "Entrevistador",
         "en": "We're almost done! What questions do you have for me?",
-        "pt": "Estamos quase terminando! Quais perguntas você tem para mim?",
+        "pt": "Estamos quase terminando! Você tem alguma pergunta para mim?",
         "options": [
           {
             "en": "Is there the possibility to work remotely? And what are the next steps in the hiring process?",
@@ -4926,7 +4926,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I have a reservation for an automatic car.",
-        "pt": "Tenho uma reserva para um carro automático.",
+        "pt": "Tenho uma reserva de um carro automático.",
         "distractor": "",
         "emoji": "⚙️",
         "tip": "Automatic (automático) / Manual or Stick shift (manual)."
@@ -4996,7 +4996,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Could you call roadside assistance?",
-        "pt": "Poderia chamar a assistência na estrada / guincho?",
+        "pt": "Poderia chamar a assistência 24 horas / um guincho?",
         "distractor": "",
         "emoji": "🚛",
         "tip": "Tow truck = guincho."
@@ -5028,7 +5028,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Welcome to City Car Rental! How can I help you today?",
-        "pt": "Bem-vindo à City Car Rental! Como posso ajudar hoje?",
+        "pt": "Bem-vindo à City Car Rental! Como posso ajudar?",
         "options": [
           {
             "en": "Hi! I have a reservation for an automatic car under Silva.",
@@ -5058,7 +5058,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Yes, full coverage is included! Please return it with a full tank.",
-        "pt": "Sim, cobertura total incluída! Por favor, devolva com o tanque cheio.",
+        "pt": "Sim, a cobertura total está incluída! Por favor, devolva com o tanque cheio.",
         "options": [
           {
             "en": "Got it! Where is the nearest gas station from here?",
@@ -5073,7 +5073,7 @@ window.SCENARIOS = [
       {
         "speaker": "Atendente",
         "en": "Just two blocks down on your right. Here are the keys. Drive safely!",
-        "pt": "Apenas dois quarteirões descendo à direita. Aqui estão as chaves. Dirija com segurança!",
+        "pt": "É só seguir dois quarteirões; fica do seu lado direito. Aqui estão as chaves. Dirija com cuidado!",
         "options": [
           {
             "en": "Thank you so much! Have a nice day. Bye!",
@@ -5117,7 +5117,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Good evening, officer.",
-        "pt": "Boa noite, oficial.",
+        "pt": "Boa noite, senhor.",
         "distractor": "",
         "emoji": "👮",
         "tip": "Chame sempre de 'officer' (ou 'Sir / Ma'am') com calma e educação."
@@ -5145,21 +5145,21 @@ window.SCENARIOS = [
       },
       {
         "en": "Here is my driver's license and rental agreement.",
-        "pt": "Aqui está minha carteira de motorista e o contrato de aluguel.",
+        "pt": "Aqui estão a minha carteira de motorista e o contrato de aluguel.",
         "distractor": "",
         "emoji": "📄",
         "tip": "Se o carro for alugado, o contrato substitui o registro."
       },
       {
         "en": "Do you know why I pulled you over?",
-        "pt": "Você sabe por que eu te parei?",
+        "pt": "O senhor sabe por que foi parado?",
         "distractor": "",
         "emoji": "❓",
         "tip": "Dica: responda com calma sem admitir culpa precipitadamente."
       },
       {
         "en": "No, officer. Could you please tell me?",
-        "pt": "Não, oficial. Poderia me dizer, por favor?",
+        "pt": "Não, senhor. Poderia me dizer, por favor?",
         "distractor": "",
         "emoji": "🗣️",
         "tip": "Educado, calmo e direto."
@@ -5173,7 +5173,7 @@ window.SCENARIOS = [
       },
       {
         "en": "You ran a red light / stop sign.",
-        "pt": "Você furou o sinal vermelho / placa de pare.",
+        "pt": "Você furou o sinal vermelho / não parou na placa de pare.",
         "distractor": "",
         "emoji": "🚦",
         "tip": "Run a red light = passar no sinal vermelho."
@@ -5187,7 +5187,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I'm sorry, officer. I didn't realize I was going that fast.",
-        "pt": "Desculpe, oficial. Não percebi que estava indo tão rápido.",
+        "pt": "Desculpe, senhor. Não percebi que estava indo tão rápido.",
         "distractor": "",
         "emoji": "🙏",
         "tip": "Tom respeitoso ajuda muito."
@@ -5222,7 +5222,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Have you had anything to drink tonight?",
-        "pt": "Você bebeu alguma bebida alcoólica hoje à noite?",
+        "pt": "O senhor ingeriu bebida alcoólica hoje à noite?",
         "distractor": "",
         "emoji": "🍷",
         "tip": "Responda com clareza: 'No, officer, I haven't been drinking.'"
@@ -5236,28 +5236,28 @@ window.SCENARIOS = [
       },
       {
         "en": "Wait here in the car while I check your license.",
-        "pt": "Espere aqui no carro enquanto verifico sua carteira.",
+        "pt": "Espere aqui no carro enquanto consulto sua habilitação.",
         "distractor": "",
         "emoji": "⏳",
         "tip": "Nunca saia do carro a menos que o policial peça."
       },
       {
         "en": "I'm going to let you off with a warning.",
-        "pt": "Vou te liberar apenas com uma advertência.",
+        "pt": "Vou liberar o senhor só com uma advertência.",
         "distractor": "",
         "emoji": "😌",
         "tip": "Warning = advertência (sem multa)."
       },
       {
         "en": "I have to give you a ticket.",
-        "pt": "Vou ter que te dar uma multa.",
+        "pt": "Vou ter que multar o senhor.",
         "distractor": "",
         "emoji": "🧾",
         "tip": "Ticket = multa de trânsito."
       },
       {
         "en": "Please sign here. It's not an admission of guilt.",
-        "pt": "Por favor, assine aqui. Não é uma admissão de culpa.",
+        "pt": "Por favor, assine aqui. Assinar não significa admitir culpa.",
         "distractor": "",
         "emoji": "✍️",
         "tip": "Assinar a multa apenas confirma que você recebeu a notificação."
@@ -5271,7 +5271,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Am I free to go now, officer?",
-        "pt": "Estou liberado para ir agora, oficial?",
+        "pt": "Estou liberado para ir agora, senhor?",
         "distractor": "",
         "emoji": "✅",
         "tip": "Pergunte educadamente antes de ligar o carro e sair."
@@ -5299,7 +5299,7 @@ window.SCENARIOS = [
         ]
       },
       {
-        "pt": "Estou liberado para ir agora, oficial?",
+        "pt": "Estou liberado para ir agora, senhor?",
         "fixed": "Am I free",
         "variable": "to go now,",
         "extra": "officer?",
@@ -5358,7 +5358,7 @@ window.SCENARIOS = [
       {
         "speaker": "Policial",
         "en": "Everything checks out. I'm going to let you off with a warning this time. Drive safely!",
-        "pt": "Tudo certo. Vou te liberar só com uma advertência desta vez. Dirija com segurança!",
+        "pt": "Tudo certo. Vou te liberar só com uma advertência desta vez. Dirija com cuidado!",
         "options": [
           {
             "en": "Thank you very much, officer! Am I free to go now? Have a safe night!",
@@ -5395,7 +5395,7 @@ window.SCENARIOS = [
       },
       {
         "en": "How much is the security deposit?",
-        "pt": "Quanto é o depósito caução?",
+        "pt": "Quanto é o valor da caução?",
         "distractor": "",
         "emoji": "💰",
         "tip": "Security deposit = caução."
@@ -5451,7 +5451,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Are pets allowed here?",
-        "pt": "Animais de estimação são permitidos aqui?",
+        "pt": "Aqui vocês aceitam animais de estimação?",
         "distractor": "",
         "emoji": "🐶",
         "tip": "Pet-friendly = aceita animais."
@@ -5505,7 +5505,7 @@ window.SCENARIOS = [
       {
         "speaker": "Anfitrião",
         "en": "There's a bin right outside the back door. Let me know if anything isn't working!",
-        "pt": "Tem uma lixeira logo atrás da porta dos fundos. Me avise se algo não funcionar!",
+        "pt": "Tem uma lixeira logo do lado de fora da porta dos fundos. Me avise se alguma coisa não estiver funcionando!",
         "options": [
           {
             "en": "Actually, the Wi-Fi isn't connecting and the shower has no hot water.",
@@ -5565,7 +5565,7 @@ window.SCENARIOS = [
       },
       {
         "en": "What documents do I need?",
-        "pt": "Quais documentos eu preciso?",
+        "pt": "Que documentos eu preciso trazer?",
         "distractor": "",
         "emoji": "📄",
         "tip": "Geralmente: passport, proof of address (comprovante de residência)."
@@ -5593,7 +5593,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Is there a commission fee?",
-        "pt": "Existe alguma taxa de comissão?",
+        "pt": "Tem alguma taxa de comissão?",
         "distractor": "",
         "emoji": "💵",
         "tip": "Fee = taxa / tarifa."
@@ -5791,7 +5791,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Could you spot me on this set?",
-        "pt": "Poderia me ajudar / dar suporte nesta série?",
+        "pt": "Pode me dar uma força nesta série?",
         "distractor": "",
         "emoji": "🤝",
         "tip": "Spot someone = acompanhar o levantamento por segurança."
@@ -5873,8 +5873,8 @@ window.SCENARIOS = [
       },
       {
         "speaker": "Aluno",
-        "en": "(Na sala de treino) Hey! Do you need this bench?",
-        "pt": "(Na sala de treino) Ei! Você precisa deste banco?",
+        "en": "Hey! Are you using this bench?",
+        "pt": "Ei! Você vai usar este banco?",
         "options": [
           {
             "en": "Are you using this machine? How many sets do you have left?",
@@ -5889,7 +5889,7 @@ window.SCENARIOS = [
       {
         "speaker": "Aluno",
         "en": "Just one more! We can work in together if you want.",
-        "pt": "Só mais uma! Podemos revezar juntos se você quiser.",
+        "pt": "Só mais uma! A gente pode revezar, se você quiser.",
         "options": [
           {
             "en": "Sounds good, thanks! Have a great workout!",
@@ -5926,14 +5926,14 @@ window.SCENARIOS = [
       },
       {
         "en": "What brings you to this conference?",
-        "pt": "O que te traz a esta conferência?",
+        "pt": "O que você veio fazer nesta conferência?",
         "distractor": "",
         "emoji": "🎤",
         "tip": "Excelente para networking profissional."
       },
       {
         "en": "Let me introduce you to my friend.",
-        "pt": "Deixe-me te apresentar ao meu amigo.",
+        "pt": "Deixa eu te apresentar meu amigo.",
         "distractor": "",
         "emoji": "🤝",
         "tip": "Introduce = apresentar alguém."
@@ -5968,14 +5968,14 @@ window.SCENARIOS = [
       },
       {
         "en": "Do you mind if I join you?",
-        "pt": "Você se importa se eu me juntar a vocês?",
+        "pt": "Vocês se importam se eu ficar aqui com vocês?",
         "distractor": "",
         "emoji": "🪑",
         "tip": "Educado ao chegar em uma rodinha de conversa."
       },
       {
         "en": "Can I grab your LinkedIn or Instagram?",
-        "pt": "Posso pegar seu LinkedIn ou Instagram?",
+        "pt": "Pode me passar seu LinkedIn ou Instagram?",
         "distractor": "",
         "emoji": "📱",
         "tip": "Jeito leve de manter o contato após um evento."
@@ -6096,14 +6096,14 @@ window.SCENARIOS = [
       },
       {
         "en": "My luggage didn't arrive on the flight.",
-        "pt": "Minha mala não chegou no voo.",
+        "pt": "Minha mala não chegou com o voo.",
         "distractor": "",
         "emoji": "🧳",
         "tip": "Lost luggage = bagagem extraviada."
       },
       {
         "en": "My flight was canceled. Can you rebook me?",
-        "pt": "Meu voo foi cancelado. Pode me realocar em outro?",
+        "pt": "Meu voo foi cancelado. Pode me colocar em outro voo?",
         "distractor": "",
         "emoji": "✈️",
         "tip": "Rebook = remarcar / realocar em outro voo."
@@ -6131,7 +6131,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Could I speak to a manager, please?",
-        "pt": "Eu poderia falar com um gerente, por favor?",
+        "pt": "Posso falar com o gerente, por favor?",
         "distractor": "",
         "emoji": "👔",
         "tip": "Use quando o atendente não consegue resolver."
@@ -6152,7 +6152,7 @@ window.SCENARIOS = [
       },
       {
         "en": "I'd appreciate it if you could look into this.",
-        "pt": "Eu agradeceria se você pudesse verificar isso.",
+        "pt": "Ficaria agradecido(a) se pudesse verificar isso.",
         "distractor": "",
         "emoji": "🙏",
         "tip": "Look into = investigar / verificar."
@@ -6166,7 +6166,7 @@ window.SCENARIOS = [
       },
       {
         "en": "That works for me, thank you.",
-        "pt": "Isso funciona para mim, obrigado.",
+        "pt": "Pode ser, obrigado.",
         "distractor": "",
         "emoji": "👍",
         "tip": "Ótimo para aceitar uma solução proposta."
@@ -6174,7 +6174,7 @@ window.SCENARIOS = [
     ],
     "builder": [
       {
-        "pt": "Meu voo foi cancelado. Pode me realocar?",
+        "pt": "Meu voo foi cancelado. Pode me colocar em outro voo?",
         "fixed": "My flight was canceled.",
         "variable": "Can you rebook me?",
         "extra": "",
@@ -6198,7 +6198,7 @@ window.SCENARIOS = [
       {
         "speaker": "Suporte",
         "en": "Hello, customer support! How can I assist you today?",
-        "pt": "Olá, suporte ao cliente! Como posso ajudar hoje?",
+        "pt": "Olá, suporte ao cliente! Como posso ajudar?",
         "options": [
           {
             "en": "Hi! I'm calling to report a problem. My flight was canceled — can you rebook me?",
@@ -6228,7 +6228,7 @@ window.SCENARIOS = [
       {
         "speaker": "Suporte",
         "en": "Let me look into that... Yes, you're right! I just refunded the extra fee.",
-        "pt": "Deixa eu verificar... Sim, você tem razão! Acabei de reembolsar a taxa extra.",
+        "pt": "Deixa eu verificar... Sim, você tem razão! Já fiz o reembolso do valor cobrado a mais.",
         "options": [
           {
             "en": "Could you give me a confirmation number for the refund, please?",
@@ -6287,7 +6287,7 @@ window.SCENARIOS = [
       },
       {
         "en": "That's a really good point.",
-        "pt": "Esse é um ponto muito bom.",
+        "pt": "Você levantou um ponto muito bom.",
         "distractor": "",
         "emoji": "💡",
         "tip": "Valoriza o argumento da outra pessoa."
@@ -6315,7 +6315,7 @@ window.SCENARIOS = [
       },
       {
         "en": "If I were you, I would go for it.",
-        "pt": "Se eu fosse você, eu iria em frente.",
+        "pt": "Se eu fosse você, eu faria isso.",
         "distractor": "",
         "emoji": "🚀",
         "tip": "Ótima estrutura para dar conselhos."
@@ -6343,7 +6343,7 @@ window.SCENARIOS = [
       },
       {
         "en": "Thanks for such a great conversation!",
-        "pt": "Obrigado por uma conversa tão boa!",
+        "pt": "Obrigado(a) pela conversa, foi ótima!",
         "distractor": "",
         "emoji": "🙌",
         "tip": "Encerramento natural para papos mais profundos."
@@ -6361,7 +6361,7 @@ window.SCENARIOS = [
         ]
       },
       {
-        "pt": "Se eu fosse você, eu iria em frente.",
+        "pt": "Se eu fosse você, eu faria isso.",
         "fixed": "If I were you,",
         "variable": "I would go for it.",
         "extra": "",
@@ -6390,7 +6390,7 @@ window.SCENARIOS = [
       {
         "speaker": "Amigo",
         "en": "I completely agree with you! Though some people say you need strict grammar rules first.",
-        "pt": "Concordo completamente! Embora alguns digam que precisa de regras rígidas primeiro.",
+        "pt": "Concordo totalmente! Embora alguns digam que é preciso dominar a gramática primeiro.",
         "options": [
           {
             "en": "I see your point, but I think differently. On the one hand grammar helps, on the other hand speaking makes you fluent.",
