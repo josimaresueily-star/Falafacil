@@ -1,4 +1,4 @@
-const CACHE_NAME = 'falafacil-v13.4';
+const CACHE_NAME = 'falafacil-v13.5';
 const ASSETS = [
   '/',
   '/index.html',
