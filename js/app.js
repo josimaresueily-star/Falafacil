@@ -19,6 +19,15 @@
   let authBubbleDismissed = false;
   let homeAuthMode = 'signup';
 
+  // v13.6: nova tela inicial
+  let dailyPhrase = null;
+  let dailyPhraseKey = '';
+  let dailyHeard = false;
+  let dailyTranslationShown = false;
+  let rankingPeekTimer = null;
+  let rankingPeekCountdown = null;
+  let rankingPeekDone = false;
+
   // Estado da Lição ou Checkpoint Ativo
   let lesson = null;
 
@@ -79,7 +88,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.5';
+      img.src = url + '?v=13.6';
     });
   }
 
@@ -579,16 +588,258 @@
 
   function renderDueReviewsBanner() {
     const btn = document.getElementById('btn-due-reviews');
-    if (!btn) return;
+    const countEl = document.getElementById('home-review-count');
+    const subEl = document.getElementById('home-review-sub');
     const due = getDueReviewScenarios();
-    if (!due.length) {
-      btn.classList.add('hidden');
+    if (countEl) {
+      countEl.textContent = String(due.length);
+      countEl.classList.toggle('zero', due.length === 0);
+      countEl.setAttribute('aria-label', due.length === 1 ? '1 revisão para hoje' : `${due.length} revisões para hoje`);
+    }
+    if (subEl) {
+      subEl.textContent = due.length === 0
+        ? 'Nenhuma revisão vencendo hoje. Tudo em dia! 🎉'
+        : due.length === 1
+          ? `1 cenário para revisar: ${due[0].title}`
+          : `${due.length} cenários para revisar hoje`;
+    }
+    if (!btn) return;
+    btn.disabled = due.length === 0;
+    btn.textContent = due.length === 0 ? 'Tudo em dia ✓' : 'Revisar agora';
+  }
+
+  /* ==================== v13.6: FRASE DO DIA / CONTINUAR ==================== */
+  function getDailyPhrase() {
+    if (!allPhrases.length) return null;
+    const pool = allPhrases.filter((p) => {
+      const words = String(p.en || '').trim().split(/\s+/).filter(Boolean);
+      return words.length >= 3 && words.length <= 11 && p.pt;
+    });
+    const list = pool.length ? pool : allPhrases;
+    const today = window.AppStorage.getTodayISO();
+    // Semente estável pelo dia: a frase só muda quando o dia muda.
+    let seed = 0;
+    for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) >>> 0;
+    return list[seed % list.length];
+  }
+
+  function renderDailyPhrase() {
+    const enEl = document.getElementById('daily-phrase-en');
+    if (!enEl) return;
+    const phrase = getDailyPhrase();
+    const key = phrase ? `${window.AppStorage.getTodayISO()}|${phrase.en}` : '';
+    if (key === dailyPhraseKey && dailyPhrase) return; // preserva ouvir/tradução/pronúncia
+    dailyPhrase = phrase;
+    dailyPhraseKey = key;
+    dailyHeard = false;
+    dailyTranslationShown = false;
+    enEl.textContent = phrase ? `“${phrase.en}”` : 'Baixe o Nível 1 para ver a frase de hoje.';
+    const transBtn = document.getElementById('btn-daily-translation');
+    const transText = document.getElementById('daily-translation-text');
+    if (transBtn) {
+      transBtn.classList.remove('revealed');
+      transBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (transText) transText.textContent = 'Ouça primeiro — toque para ver a tradução';
+    const pronEl = document.getElementById('daily-pronunciation');
+    if (pronEl) {
+      pronEl.classList.add('hidden');
+      pronEl.innerHTML = '';
+    }
+    const statusEl = document.getElementById('daily-phrase-status');
+    if (statusEl) statusEl.textContent = phrase ? 'Toque em Ouvir e depois repita em voz alta.' : '';
+  }
+
+  function cleanWordForMatch(word) {
+    return String(word || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9']/g, '')
+      .replace(/^'+|'+$/g, '');
+  }
+
+  function wordsCloseEnough(target, spokenWords) {
+    if (spokenWords.includes(target)) return true;
+    // Contração x forma longa (ex.: "couldn't" ouvido como "could not")
+    const expanded = {
+      "i'm": ['i', 'am'], "you're": ['you', 'are'], "it's": ['it', 'is'],
+      "don't": ['do', 'not'], "can't": ['can', 'not'], "couldn't": ['could', 'not'],
+      "won't": ['will', 'not'], "i'd": ['i', 'would'], "i'll": ['i', 'will'],
+      "what's": ['what', 'is'], "where's": ['where', 'is'], "that's": ['that', 'is']
+    };
+    if (expanded[target] && expanded[target].every((w) => spokenWords.includes(w))) return true;
+    // Tolerância de 1 letra em palavras longas (reconhecimento nem sempre é exato)
+    if (target.length < 5) return false;
+    return spokenWords.some((w) => {
+      if (Math.abs(w.length - target.length) > 1) return false;
+      let diff = 0;
+      const max = Math.max(w.length, target.length);
+      for (let i = 0; i < max; i++) {
+        if (w[i] !== target[i]) diff++;
+        if (diff > 1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderDailyPronunciation(transcript) {
+    const pronEl = document.getElementById('daily-pronunciation');
+    const statusEl = document.getElementById('daily-phrase-status');
+    if (!pronEl || !dailyPhrase) return;
+    const spokenWords = String(transcript || '').split(/\s+/).map(cleanWordForMatch).filter(Boolean);
+    const targetWords = String(dailyPhrase.en || '').trim().split(/\s+/).filter(Boolean);
+    let hits = 0;
+    const chips = targetWords.map((word) => {
+      const clean = cleanWordForMatch(word);
+      const good = clean ? wordsCloseEnough(clean, spokenWords) : true;
+      if (good) hits++;
+      const label = word.replace(/[.,!?;:"“”]/g, '');
+      return `<span class="pron-word ${good ? 'good' : 'improve'}" title="${good ? 'Boa!' : 'Tente de novo esta palavra'}">${label}</span>`;
+    }).join(' ');
+    const pct = targetWords.length ? Math.round((hits / targetWords.length) * 100) : 0;
+    pronEl.innerHTML = `<span class="pron-label">Sua pronúncia:</span> ${chips}`;
+    pronEl.classList.remove('hidden');
+    if (statusEl) {
+      statusEl.textContent = pct >= 80
+        ? `🎉 ${pct}% das palavras — muito bem! Ouvi: “${transcript}”`
+        : `${pct}% das palavras. As laranjas são para treinar — ouça de novo e repita. Ouvi: “${transcript}”`;
+    }
+  }
+
+  function bindDailyPhrase() {
+    const listenBtn = document.getElementById('btn-daily-listen');
+    const repeatBtn = document.getElementById('btn-daily-repeat');
+    const transBtn = document.getElementById('btn-daily-translation');
+    const transText = document.getElementById('daily-translation-text');
+    const statusEl = document.getElementById('daily-phrase-status');
+
+    if (listenBtn) {
+      listenBtn.addEventListener('click', () => {
+        if (!dailyPhrase) return;
+        dailyHeard = true;
+        window.AppSpeech.speak(dailyPhrase.en, { rate: 0.95 });
+        if (statusEl && !dailyTranslationShown) {
+          statusEl.textContent = 'Agora toque em Repetir e fale a frase em voz alta.';
+        }
+        if (transText && !dailyTranslationShown) {
+          transText.textContent = 'Tradução escondida — toque para ver';
+        }
+      });
+    }
+
+    if (transBtn) {
+      transBtn.addEventListener('click', () => {
+        if (!dailyPhrase) return;
+        if (!dailyHeard && !dailyTranslationShown) {
+          if (statusEl) statusEl.textContent = '👂 Ouça a frase primeiro — depois a tradução aparece aqui.';
+          return;
+        }
+        dailyTranslationShown = !dailyTranslationShown;
+        transBtn.classList.toggle('revealed', dailyTranslationShown);
+        transBtn.setAttribute('aria-expanded', String(dailyTranslationShown));
+        if (transText) {
+          transText.textContent = dailyTranslationShown
+            ? dailyPhrase.pt
+            : 'Tradução escondida — toque para ver';
+        }
+      });
+    }
+
+    if (repeatBtn) {
+      repeatBtn.addEventListener('click', () => {
+        if (!dailyPhrase) return;
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          if (statusEl) {
+            statusEl.textContent = '🎙️ Este navegador não reconhece voz. Ouça a frase e repita em voz alta mesmo assim — no Chrome ou Edge eu marco palavra por palavra.';
+          }
+          return;
+        }
+        repeatBtn.disabled = true;
+        repeatBtn.textContent = '🎙️ Ouvindo… fale agora';
+        if (statusEl) statusEl.textContent = 'Estou ouvindo… fale a frase em inglês.';
+        window.AppSpeech.listen(
+          state.accent || 'en-US',
+          (transcript) => {
+            repeatBtn.disabled = false;
+            repeatBtn.textContent = '🎙️ Repetir';
+            renderDailyPronunciation(transcript);
+          },
+          (errMsg) => {
+            repeatBtn.disabled = false;
+            repeatBtn.textContent = '🎙️ Repetir';
+            if (statusEl) statusEl.textContent = '⚠️ ' + errMsg + ' Toque em Repetir para tentar de novo.';
+          }
+        );
+      });
+    }
+  }
+
+  function getContinueTarget() {
+    // Primeiro cenário desbloqueado e ainda não dominado, na ordem da trilha.
+    const total = window.TOTAL_SCENARIOS || 65;
+    for (let id = 1; id <= total; id++) {
+      const stars = Math.min(5, state.completedLessons[id] || 0);
+      if (stars >= 5) continue;
+      if (!isScenarioUnlocked(id)) continue;
+      const scenario = loadedScenarios.find((s) => s.id === id) || null;
+      return { id, stars, level: getLevelOfScenario(id), scenario };
+    }
+    return null;
+  }
+
+  function renderHomeContinue() {
+    const levelEl = document.getElementById('home-continue-level');
+    const titleEl = document.getElementById('home-continue-title');
+    const fillEl = document.getElementById('home-continue-fill');
+    const pctEl = document.getElementById('home-continue-pct');
+    if (!levelEl || !titleEl) return;
+    const target = getContinueTarget();
+    if (!target) {
+      levelEl.textContent = '🏆';
+      titleEl.textContent = 'Você concluiu todos os cenários! Toque para revisar.';
+      if (fillEl) fillEl.style.width = '100%';
+      if (pctEl) pctEl.textContent = '100%';
       return;
     }
-    btn.classList.remove('hidden');
-    btn.textContent = due.length === 1
-      ? `🧠 1 revisão pronta hoje: ${due[0].title} • 1 min`
-      : `🧠 ${due.length} revisões prontas hoje • 1 min`;
+    const pct = Math.round((target.stars / 5) * 100);
+    levelEl.textContent = `N${target.level}`;
+    titleEl.textContent = target.scenario
+      ? `Nível ${target.level} • ${target.scenario.title}`
+      : `Nível ${target.level} • Cenário ${target.id} (toque para baixar e continuar)`;
+    if (fillEl) fillEl.style.width = pct + '%';
+    if (pctEl) pctEl.textContent = pct + '%';
+  }
+
+  function bindHomeContinue() {
+    const btn = document.getElementById('btn-home-continue');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const target = getContinueTarget();
+      if (!target) {
+        const due = getDueReviewScenarios();
+        if (due.length) startSpacedReview(due[0]);
+        else showToast('🏆 Todos os cenários concluídos! Use o Treino de 5 minutos para manter o ritmo.');
+        return;
+      }
+      if (target.scenario) {
+        // Mesma tela/fluxo de sempre do cenário, na etapa seguinte.
+        startLesson(target.scenario, Math.min(5, target.stars + 1));
+        return;
+      }
+      // Nível ainda não baixado: leva para a trilha desse nível para baixar.
+      currentLevel = target.level;
+      const mod = (window.MODULES_META || []).find((m) => m.levels.includes(target.level));
+      if (mod) {
+        currentModule = mod.id;
+        document.querySelectorAll('.module-pill').forEach((p) =>
+          p.classList.toggle('active', p.dataset.module === currentModule));
+      }
+      renderTrail();
+      const trail = document.getElementById('trail-container');
+      if (trail) trail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
 
@@ -612,7 +863,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.5`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.6`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -647,6 +898,8 @@
     bindModuleTabs();
     bindHomeAuthBubble();
     bindRankingModal();
+    bindDailyPhrase();
+    bindHomeContinue();
     bindPractice();
     bindPhrasebook();
     bindSettings();
@@ -680,6 +933,9 @@
     renderErrorsList();
     renderPhrasebook();
     renderSettings();
+
+    // v13.6: balão do ranking abre sozinho ao entrar e fecha em ~3s
+    scheduleRankingPeek();
 
     checkDueDailyReminder();
     setInterval(checkDueDailyReminder, 60000);
@@ -1061,7 +1317,12 @@
           <span class="home-greeting-cloud">☁️ Salvo na nuvem</span>
         `;
       } else {
-        greeting.classList.add('hidden');
+        // Primeira entrada: o balão de cadastro sai daqui, do lugar do nome.
+        const authVisible = bubble && !bubble.classList.contains('hidden');
+        greeting.classList.remove('hidden');
+        greeting.innerHTML = authVisible
+          ? '<span>👋 Olá! Qual é o seu nome?</span>'
+          : '<span>👋 Olá!</span>';
       }
     }
   }
@@ -1102,6 +1363,7 @@
       skipBtn.addEventListener('click', () => {
         authBubbleDismissed = true;
         renderHomeAuthAndGreeting();
+        scheduleRankingPeek();
       });
     }
 
@@ -1145,6 +1407,7 @@
         renderTopBar();
         renderTrail();
         renderSettings();
+        scheduleRankingPeek();
       } catch (err) {
         msgEl.style.color = '#fca5a5';
         msgEl.textContent = '❌ ' + (err.message || 'Erro ao conectar.');
@@ -1186,7 +1449,9 @@
 
   function renderTrail() {
     renderHomeAuthAndGreeting();
+    renderDailyPhrase();
     renderDueReviewsBanner();
+    renderHomeContinue();
     renderHomeNotifPrompt();
     renderLevelTabs();
     document.getElementById('level-subtitle').textContent = window.LEVELS_META[currentLevel];
@@ -1455,11 +1720,16 @@
 
   function startQuickWorkout() {
     if (allPhrases.length < 3) {
-      showToast('Baixe o Nível 1 primeiro para iniciar o Treino Rápido!');
+      showToast('Baixe o Nível 1 primeiro para iniciar o Treino de 5 minutos!');
       return;
     }
-    const selected = shuffle(allPhrases).slice(0, Math.min(6, allPhrases.length));
-    const methods = ['listening', 'writing', 'blocks'];
+    // v13.6: treino de 5 minutos — 10 exercícios misturando ouvir, falar, escrever e montar.
+    // Frases de erros frequentes entram primeiro, para o treino atacar o ponto fraco.
+    const errorSet = new Set((state.frequentErrors || []).map((e) => e.en));
+    const priority = shuffle(allPhrases.filter((p) => errorSet.has(p.en)));
+    const rest = shuffle(allPhrases.filter((p) => !errorSet.has(p.en)));
+    const selected = [...priority, ...rest].slice(0, Math.min(10, allPhrases.length));
+    const methods = ['listening', 'shadowing', 'writing', 'blocks'];
     const queue = selected.map((phrase, idx) => ({
       phrase,
       method: methods[idx % methods.length],
@@ -1496,7 +1766,7 @@
 
   function finishQuickWorkout() {
     const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
-    state = window.AppStorage.recordStudy(state, 3);
+    state = window.AppStorage.recordStudy(state, 5);
     notifyStreakBonusIfAny();
     sfxShower();
     document.getElementById('lesson-progress-fill').style.width = '100%';
@@ -1507,8 +1777,8 @@
     body.innerHTML = `
       <div class="complete-screen">
         <div style="font-size:3.6rem;">⚡</div>
-        <h2 style="margin-top:10px;">Treino Rápido Concluído!</h2>
-        <p class="muted" style="margin-top:8px;">Precisão: <strong>${accuracy}%</strong> • +3 min na sua meta diária!</p>
+        <h2 style="margin-top:10px;">Treino de 5 minutos concluído!</h2>
+        <p class="muted" style="margin-top:8px;">Precisão: <strong>${accuracy}%</strong> • +5 min na sua meta diária!</p>
         <p style="margin-top:10px;font-size:0.92rem;">🔥 Sua ofensiva está garantida hoje!</p>
       </div>
     `;
@@ -2045,7 +2315,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.5` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.6` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -3488,7 +3758,17 @@
     return true;
   }
 
+  function clearRankingPeekTimers() {
+    if (rankingPeekTimer) clearTimeout(rankingPeekTimer);
+    if (rankingPeekCountdown) clearInterval(rankingPeekCountdown);
+    rankingPeekTimer = null;
+    rankingPeekCountdown = null;
+    const cd = document.getElementById('home-ranking-countdown');
+    if (cd) cd.classList.add('hidden');
+  }
+
   function closeHomeRankingBubble() {
+    clearRankingPeekTimers();
     const bubble = document.getElementById('home-ranking-bubble');
     const btn = document.getElementById('btn-open-ranking');
     if (bubble) bubble.classList.add('hidden');
@@ -3498,32 +3778,72 @@
     }
   }
 
-  function toggleHomeRankingBubble() {
+  function openHomeRankingBubble(maxRows = 5) {
     const bubble = document.getElementById('home-ranking-bubble');
     const btn = document.getElementById('btn-open-ranking');
+    if (!bubble) return false;
+    bubble.classList.remove('hidden');
+    if (btn) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    loadHomeRankingBubble(maxRows);
+    return true;
+  }
+
+  function toggleHomeRankingBubble() {
+    const bubble = document.getElementById('home-ranking-bubble');
     if (!bubble) {
       openRankingModal();
       return;
     }
-    const willOpen = bubble.classList.contains('hidden');
-    if (willOpen) {
-      bubble.classList.remove('hidden');
-      if (btn) {
-        btn.classList.add('active');
-        btn.setAttribute('aria-expanded', 'true');
-      }
-      loadHomeRankingBubble();
+    // Toque manual no troféu: cancela o fechamento automático do balão.
+    clearRankingPeekTimers();
+    if (bubble.classList.contains('hidden')) {
+      openHomeRankingBubble(5);
     } else {
       closeHomeRankingBubble();
     }
   }
 
-  async function loadHomeRankingBubble() {
+  // v13.6: ao abrir o app, o balão sai do troféu, mostra o ranking e fecha sozinho.
+  function scheduleRankingPeek() {
+    if (rankingPeekDone) return;
+    setTimeout(() => {
+      const home = document.getElementById('view-home');
+      if (!home || !home.classList.contains('active')) return;
+      // Primeira entrada: o balão de cadastro vem primeiro; o do ranking
+      // aparece depois que a pessoa se cadastrar ou tocar em "Agora não".
+      const authBubble = document.getElementById('home-auth-bubble');
+      if (authBubble && !authBubble.classList.contains('hidden')) return;
+      rankingPeekDone = true;
+      if (!openHomeRankingBubble(3)) return;
+      const cd = document.getElementById('home-ranking-countdown');
+      let left = 3;
+      if (cd) {
+        cd.textContent = left + 's';
+        cd.classList.remove('hidden');
+      }
+      rankingPeekCountdown = setInterval(() => {
+        left--;
+        if (cd && left > 0) cd.textContent = left + 's';
+      }, 1000);
+      rankingPeekTimer = setTimeout(closeHomeRankingBubble, 3200);
+      // Se o aluno tocar no balão, ele fica aberto para ler com calma.
+      const bubble = document.getElementById('home-ranking-bubble');
+      if (bubble) {
+        bubble.addEventListener('pointerdown', clearRankingPeekTimers, { once: true });
+      }
+    }, 700);
+  }
+
+  async function loadHomeRankingBubble(maxRows = 5) {
     await populateRankingTarget({
       weekEl: document.getElementById('home-ranking-week'),
       myEl: document.getElementById('home-ranking-mystats'),
       listEl: document.getElementById('home-ranking-list'),
-      maxRows: 5
+      motivationEl: document.getElementById('home-ranking-motivation'),
+      maxRows
     });
   }
 
@@ -3560,7 +3880,18 @@
     }
   }
 
-  async function populateRankingTarget({ weekEl, myEl, hintEl, listEl, toggleBtn, maxRows = 0 }) {
+  function setRankingMotivation(motivationEl, text) {
+    if (!motivationEl) return;
+    if (text) {
+      motivationEl.textContent = text;
+      motivationEl.classList.remove('hidden');
+    } else {
+      motivationEl.textContent = '';
+      motivationEl.classList.add('hidden');
+    }
+  }
+
+  async function populateRankingTarget({ weekEl, myEl, hintEl, listEl, toggleBtn, motivationEl, maxRows = 0 }) {
     window.AppStorage.ensureWeeklyCycle(state);
     const weekKey = state.weeklyWeekKey;
     const isOptIn = state.rankingOptIn !== false;
@@ -3583,6 +3914,7 @@
 
     if (!window.AppCloud || !window.AppCloud.isConfigured() || !navigator.onLine) {
       renderLocalRankingCard(listEl, '📡 Modo offline: conecte-se à internet para ver os outros alunos.');
+      setRankingMotivation(motivationEl, '⭐ Some estrelas esta semana e suba no ranking!');
       return;
     }
 
@@ -3597,6 +3929,7 @@
         listEl,
         '⚙️ Para ver outros alunos na nuvem, execute o arquivo supabase-v12-setup.sql no SQL Editor do Supabase.'
       );
+      setRankingMotivation(motivationEl, '⭐ Some estrelas esta semana e suba no ranking!');
       return;
     }
 
@@ -3604,6 +3937,12 @@
       renderLocalRankingCard(
         listEl,
         meUser ? 'Você é o primeiro desta semana! Continue somando estrelas.' : 'Entre na sua conta na nuvem para publicar sua pontuação no ranking global.'
+      );
+      setRankingMotivation(
+        motivationEl,
+        meUser
+          ? '🥇 Você está em 1º lugar — continue somando estrelas!'
+          : '⭐ Entre na conta e some estrelas para disputar o 1º lugar!'
       );
       return;
     }
@@ -3643,6 +3982,24 @@
           </span>
         `;
         listEl.appendChild(row);
+      }
+    }
+
+    // Frase motivadora do balão (dados reais do ranking semanal)
+    if (motivationEl) {
+      const myIdx = myId ? res.rows.findIndex((r) => r.user_id === myId) : -1;
+      if (myIdx === 0) {
+        setRankingMotivation(motivationEl, '🥇 Você está em 1º lugar — defenda a liderança!');
+      } else if (myIdx > 0) {
+        const above = res.rows[myIdx - 1];
+        const diff = Math.max(1, (Number(above.weekly_stars) || 0) - (Number(res.rows[myIdx].weekly_stars) || 0) + 1);
+        const aboveName = String(above.display_name || 'o aluno acima').split(/\s+/)[0];
+        setRankingMotivation(
+          motivationEl,
+          `🔥 Você está em ${myIdx + 1}º — faltam ${diff} ⭐ para passar ${aboveName}!`
+        );
+      } else {
+        setRankingMotivation(motivationEl, '⭐ Some estrelas esta semana para entrar na disputa!');
       }
     }
   }
