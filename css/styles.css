@@ -3195,3 +3195,57 @@ select {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* ==================== v13.8: DUAS TELAS SEPARADAS ====================
+   Tela 1 = tela principal nova (do "Olá" até "Continue de onde parou").
+   Tela 2 = trilha de cenários (sistema existente), rolagem normal.
+   A tela principal não fica mais empilhada acima da trilha. */
+.home-scenarios-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 0.98rem;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home-scenarios-btn:active {
+  transform: scale(0.99);
+}
+
+.trail-screen-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.btn-back-dashboard {
+  flex: 0 0 auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-back-dashboard:active {
+  transform: scale(0.97);
+}
+
+.trail-screen-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
