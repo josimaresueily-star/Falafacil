@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=13.5" />
+  <link rel="stylesheet" href="/css/styles.css?v=13.6" />
 </head>
 <body>
   <div id="app">
@@ -38,58 +38,115 @@
     <main class="main-content">
       <!-- TAB 1: TRILHA (INÍCIO) -->
       <section id="view-home" class="view active">
-        <!-- Balão de Cadastro / Login na Tela Inicial (desaparece automaticamente após cadastrar/entrar) -->
-        <div id="home-auth-bubble" class="home-auth-bubble hidden">
-          <div class="home-auth-header">
-            <span class="home-auth-emoji">👋</span>
-            <div>
-              <strong>Salve seu progresso na nuvem</strong>
-              <p class="muted">Coloque seu nome, e-mail e senha para nunca perder suas estrelas.</p>
-            </div>
-          </div>
-
-          <div class="home-auth-tabs">
-            <button type="button" class="home-auth-tab active" data-auth-mode="signup">Criar conta</button>
-            <button type="button" class="home-auth-tab" data-auth-mode="signin">Já tenho conta</button>
-          </div>
-
-          <div class="home-auth-fields">
-            <input type="text" id="home-auth-name" class="writing-input home-auth-input" placeholder="Seu nome (como quer ser chamado)..." autocomplete="name" />
-            <input type="email" id="home-auth-email" class="writing-input home-auth-input" placeholder="Seu e-mail..." autocomplete="email" />
-            <input type="password" id="home-auth-password" class="writing-input home-auth-input" placeholder="Crie uma senha (mín. 6 caracteres)..." autocomplete="new-password" />
-          </div>
-
-          <button type="button" class="btn-bubble-start" id="btn-home-auth-submit" style="margin-top:4px;">Criar conta e salvar</button>
-          <p id="home-auth-msg" class="muted" style="margin-top:8px;text-align:center;"></p>
-          <button type="button" class="btn-text-small" id="btn-home-auth-skip" style="margin-top:6px;margin-bottom:0;">Agora não, estudar sem conta</button>
-        </div>
-
         <div class="hero-status hero-card">
-          <div id="home-greeting" class="home-greeting hidden"></div>
-          <div class="hero-quick-row">
-            <button class="btn-quick-workout" id="btn-quick-workout">⚡ Treino Rápido (3 min)</button>
-            <button type="button" class="btn-ranking-mini" id="btn-open-ranking" title="Abrir Ranking Semanal" aria-expanded="false" aria-controls="home-ranking-bubble">🏆</button>
-          </div>
+          <!-- v13.6: nova tela inicial (treino, frase do dia, revisão, continuar e balão do ranking) -->
+          <div class="home-dashboard">
+            <div class="home-dash-head">
+              <img class="home-dash-parrot" src="/assets/icon-192.png" alt="Papagaio do FalaFácil" />
+              <div class="home-dash-head-text">
+                <div id="home-greeting" class="home-greeting">👋 Olá!</div>
+                <p class="home-dash-subtitle">Pronto para praticar hoje?</p>
+              </div>
+              <button type="button" class="btn-ranking-mini home-dash-trophy" id="btn-open-ranking" title="Abrir Ranking Semanal" aria-expanded="false" aria-controls="home-ranking-bubble">
+                <span class="home-dash-trophy-icon" aria-hidden="true">🏆</span>
+                <span class="home-dash-trophy-label">Ranking</span>
+              </button>
+            </div>
 
-          <!-- Balão do Ranking Semanal na Tela Inicial -->
-          <div id="home-ranking-bubble" class="home-ranking-bubble hidden" role="region" aria-label="Ranking Semanal">
-            <div class="home-ranking-bubble-head">
-              <div>
-                <strong class="home-ranking-title">🏆 Ranking Semanal</strong>
-                <p id="home-ranking-week" class="muted home-ranking-week">Semana atual • Reinicia toda segunda</p>
+            <!-- Balão de cadastro saindo da área do nome (some após cadastrar/entrar; o nome aparece no topo) -->
+            <div id="home-auth-bubble" class="home-auth-bubble hidden">
+              <div class="home-auth-header">
+                <span class="home-auth-emoji">👋</span>
+                <div>
+                  <strong>Como quer ser chamado?</strong>
+                  <p class="muted">Cadastre-se para seu nome aparecer aqui em cima e salvar seu progresso na nuvem, sem perder suas estrelas.</p>
+                </div>
               </div>
-              <div class="home-ranking-head-actions">
-                <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-refresh" title="Atualizar ranking">🔄</button>
-                <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-close" title="Fechar">✕</button>
+
+              <div class="home-auth-tabs">
+                <button type="button" class="home-auth-tab active" data-auth-mode="signup">Criar conta</button>
+                <button type="button" class="home-auth-tab" data-auth-mode="signin">Já tenho conta</button>
+              </div>
+
+              <div class="home-auth-fields">
+                <input type="text" id="home-auth-name" class="writing-input home-auth-input" placeholder="Seu nome (como quer ser chamado)..." autocomplete="name" />
+                <input type="email" id="home-auth-email" class="writing-input home-auth-input" placeholder="Seu e-mail..." autocomplete="email" />
+                <input type="password" id="home-auth-password" class="writing-input home-auth-input" placeholder="Crie uma senha (mín. 6 caracteres)..." autocomplete="new-password" />
+              </div>
+
+              <button type="button" class="btn-bubble-start" id="btn-home-auth-submit" style="margin-top:4px;">Criar conta e salvar</button>
+              <p id="home-auth-msg" class="muted" style="margin-top:8px;text-align:center;"></p>
+              <button type="button" class="btn-text-small" id="btn-home-auth-skip" style="margin-top:6px;margin-bottom:0;">Agora não, estudar sem conta</button>
+            </div>
+
+            <!-- Balão do Ranking Semanal: abre sozinho ao entrar (2–3s) e pelo troféu -->
+            <div id="home-ranking-bubble" class="home-ranking-bubble hidden" role="region" aria-label="Ranking Semanal">
+              <div class="home-ranking-bubble-head">
+                <div>
+                  <strong class="home-ranking-title">🏆 Ranking da semana</strong>
+                  <p id="home-ranking-week" class="muted home-ranking-week">Semana atual • Reinicia toda segunda</p>
+                </div>
+                <div class="home-ranking-head-actions">
+                  <span id="home-ranking-countdown" class="home-ranking-countdown hidden" aria-hidden="true">3s</span>
+                  <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-refresh" title="Atualizar ranking">🔄</button>
+                  <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-close" title="Fechar">✕</button>
+                </div>
+              </div>
+              <div id="home-ranking-mystats" class="home-ranking-mystats">⭐ 0 estrelas esta semana • 🔥 0d</div>
+              <div id="home-ranking-list" class="ranking-list home-ranking-list"></div>
+              <p id="home-ranking-motivation" class="home-ranking-motivation hidden"></p>
+              <div class="home-ranking-footer">
+                <button type="button" class="btn-secondary home-ranking-full-btn" id="btn-home-ranking-full">Ver ranking completo</button>
               </div>
             </div>
-            <div id="home-ranking-mystats" class="home-ranking-mystats">⭐ 0 estrelas esta semana • 🔥 0d</div>
-            <div id="home-ranking-list" class="ranking-list home-ranking-list"></div>
-            <div class="home-ranking-footer">
-              <button type="button" class="btn-secondary home-ranking-full-btn" id="btn-home-ranking-full">Ver ranking completo</button>
+
+            <!-- 1) Treino de 5 minutos -->
+            <div class="home-card home-card-training">
+              <span class="home-card-tag home-card-tag-green">TREINO DO DIA</span>
+              <span class="home-card-badge" aria-hidden="true">5 min</span>
+              <h2 class="home-card-title">Treino de 5 minutos</h2>
+              <p class="home-card-sub">Ouvir • Falar • Escrever • Montar frases</p>
+              <button type="button" class="home-card-btn home-card-btn-light" id="btn-quick-workout">▶ Começar agora</button>
             </div>
+
+            <!-- 2) Frase do dia + 3) ouvir antes de ver + 4) pronúncia por palavra -->
+            <div class="home-card home-card-phrase">
+              <span class="home-card-tag">FRASE DO DIA</span>
+              <p class="home-phrase-en" id="daily-phrase-en">Carregando a frase de hoje…</p>
+              <button type="button" class="home-phrase-translation" id="btn-daily-translation" aria-expanded="false">
+                <span aria-hidden="true">👁️</span>
+                <span id="daily-translation-text">Ouça primeiro — toque para ver a tradução</span>
+              </button>
+              <div class="home-phrase-actions">
+                <button type="button" class="home-card-btn home-card-btn-blue" id="btn-daily-listen">🔊 Ouvir</button>
+                <button type="button" class="home-card-btn home-card-btn-outline" id="btn-daily-repeat">🎙️ Repetir</button>
+              </div>
+              <div id="daily-pronunciation" class="home-pronunciation hidden" aria-live="polite"></div>
+              <p id="daily-phrase-status" class="home-phrase-status" aria-live="polite"></p>
+            </div>
+
+            <!-- 5) Revisão vencendo hoje -->
+            <div class="home-card home-card-review">
+              <span class="home-review-clock" aria-hidden="true">🕐</span>
+              <div class="home-review-text">
+                <h2 class="home-card-title home-card-title-dark">Revisão vencendo hoje</h2>
+                <p class="home-card-sub home-card-sub-dark" id="home-review-sub">Verificando suas revisões…</p>
+                <button type="button" class="home-card-btn home-card-btn-orange" id="btn-due-reviews">Revisar agora</button>
+              </div>
+              <span class="home-review-count" id="home-review-count" aria-label="Revisões para hoje">0</span>
+            </div>
+
+            <!-- Continue de onde parou (leva para a tela atual do cenário) -->
+            <h2 class="home-continue-heading">Continue de onde parou</h2>
+            <button type="button" class="home-card home-card-continue" id="btn-home-continue">
+              <span class="home-continue-level" id="home-continue-level">N1</span>
+              <span class="home-continue-main">
+                <span class="home-continue-title" id="home-continue-title">Carregando seu progresso…</span>
+                <span class="home-continue-track"><span class="home-continue-fill" id="home-continue-fill"></span></span>
+              </span>
+              <span class="home-continue-pct" id="home-continue-pct">0%</span>
+            </button>
           </div>
-          <button class="btn-due-reviews hidden" id="btn-due-reviews">🧠 1 revisão pronta hoje • 1 min</button>
           <button class="btn-notif-prompt hidden" id="btn-home-notif-auth">🔔 Toque para autorizar lembretes diários (08:00 e 20:00)</button>
 
           <!-- 3 Módulos: Iniciante / Intermediário / Avançado -->
@@ -593,7 +650,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v13.5</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v13.6</p>
       </section>
     </main>
 
@@ -686,14 +743,14 @@
     <div class="lesson-body" id="guide-modal-body"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=13.5"></script>
-  <script src="/js/guides-data.js?v=13.5"></script>
-  <script src="/js/supabase-config.js?v=13.5"></script>
-  <script src="/js/cloud.js?v=13.5"></script>
-  <script src="/js/storage.js?v=13.5"></script>
-  <script src="/js/sfx.js?v=13.5"></script>
-  <script src="/js/speech.js?v=13.5"></script>
-  <script src="/js/app.js?v=13.5"></script>
+  <script src="/js/levels-meta.js?v=13.6"></script>
+  <script src="/js/guides-data.js?v=13.6"></script>
+  <script src="/js/supabase-config.js?v=13.6"></script>
+  <script src="/js/cloud.js?v=13.6"></script>
+  <script src="/js/storage.js?v=13.6"></script>
+  <script src="/js/sfx.js?v=13.6"></script>
+  <script src="/js/speech.js?v=13.6"></script>
+  <script src="/js/app.js?v=13.6"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
