@@ -88,7 +88,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.6';
+      img.src = url + '?v=13.7';
     });
   }
 
@@ -863,7 +863,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.6`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.7`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -934,7 +934,7 @@
     renderPhrasebook();
     renderSettings();
 
-    // v13.6: balão do ranking abre sozinho ao entrar e fecha em ~3s
+    // v13.7: balão do ranking abre sozinho ao entrar e fecha em 2s
     scheduleRankingPeek();
 
     checkDueDailyReminder();
@@ -1448,6 +1448,15 @@
   }
 
   function renderTrail() {
+    // v13.7: guarda onde a pessoa está rolando; re-renderizar não pode
+    // puxar a tela para cima (o innerHTML='' da trilha colapsa a altura
+    // por um instante e o navegador cortava a posição de rolagem).
+    const scrollYBefore = window.scrollY || 0;
+    const restoreScroll = () => {
+      if (scrollYBefore > 0 && Math.abs((window.scrollY || 0) - scrollYBefore) > 1) {
+        window.scrollTo(0, scrollYBefore);
+      }
+    };
     renderHomeAuthAndGreeting();
     renderDailyPhrase();
     renderDueReviewsBanner();
@@ -1473,6 +1482,7 @@
         <p class="muted">Conclua o <strong>🏆 Checkpoint do Nível ${currentLevel - 1}</strong> (com 75%+) para desbloquear este nível.</p>
       `;
       container.appendChild(lockCard);
+      restoreScroll();
       return;
     }
 
@@ -1497,6 +1507,7 @@
         }
       });
       container.appendChild(dlCard);
+      restoreScroll();
       return;
     }
 
@@ -1600,12 +1611,11 @@
       container.appendChild(card);
     });
 
-    // Rola suavemente para a lição ativa caso o aluno já tenha avançado neste nível
-    if (activeBubbleEl && completedInLevel >= 2) {
-      setTimeout(() => {
-        activeBubbleEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 150);
-    }
+    // v13.7: tela inicial ESTÁTICA — nada de rolagem automática para a lição
+    // ativa. Antes, cada renderTrail() (abrir o app, sincronizar a nuvem,
+    // baixar nível, fechar lição) puxava a página sozinha e a tela "subia"
+    // no meio do caminho do aluno. Agora a página só se move quando a pessoa
+    // rola ou toca num cartão/botão.
 
     // CARD DE CHECKPOINT AO FINAL DO NÍVEL
     const cpUnlocked = isCheckpointUnlocked(currentLevel);
@@ -1633,6 +1643,7 @@
       startCheckpoint(currentLevel);
     });
     container.appendChild(cpCard);
+    restoreScroll();
   }
 
   /* ==================== MOTOR DA LIÇÃO (5 ETAPAS) + CHECKPOINT ==================== */
@@ -2315,7 +2326,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.6` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.7` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -3806,7 +3817,7 @@
     }
   }
 
-  // v13.6: ao abrir o app, o balão sai do troféu, mostra o ranking e fecha sozinho.
+  // v13.7: ao abrir o app, o balão sai do troféu, mostra o ranking por 2s e fecha sozinho.
   function scheduleRankingPeek() {
     if (rankingPeekDone) return;
     setTimeout(() => {
@@ -3819,7 +3830,7 @@
       rankingPeekDone = true;
       if (!openHomeRankingBubble(3)) return;
       const cd = document.getElementById('home-ranking-countdown');
-      let left = 3;
+      let left = 2;
       if (cd) {
         cd.textContent = left + 's';
         cd.classList.remove('hidden');
@@ -3828,7 +3839,7 @@
         left--;
         if (cd && left > 0) cd.textContent = left + 's';
       }, 1000);
-      rankingPeekTimer = setTimeout(closeHomeRankingBubble, 3200);
+      rankingPeekTimer = setTimeout(closeHomeRankingBubble, 2000);
       // Se o aluno tocar no balão, ele fica aberto para ler com calma.
       const bubble = document.getElementById('home-ranking-bubble');
       if (bubble) {
