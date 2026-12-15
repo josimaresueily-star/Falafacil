@@ -28,6 +28,9 @@
   let rankingPeekCountdown = null;
   let rankingPeekDone = false;
 
+  // v13.8: navegação entre telas — tela principal nova separada da trilha
+  let trailCurrentEl = null; // cartão da lição atual na trilha (onde a pessoa parou)
+
   // Estado da Lição ou Checkpoint Ativo
   let lesson = null;
 
@@ -88,7 +91,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.7';
+      img.src = url + '?v=13.8';
     });
   }
 
@@ -824,7 +827,19 @@
         return;
       }
       if (target.scenario) {
-        // Mesma tela/fluxo de sempre do cenário, na etapa seguinte.
+        // Abre a segunda tela (trilha) já direcionada para onde a pessoa
+        // parou e, por cima dela, a lição do cenário na etapa seguinte —
+        // como o sistema já fazia. Ao fechar a lição, a pessoa cai na
+        // trilha, no cenário em que estava.
+        currentLevel = target.level;
+        const mod = (window.MODULES_META || []).find((m) => m.levels.includes(target.level));
+        if (mod) {
+          currentModule = mod.id;
+          document.querySelectorAll('.module-pill').forEach((pill) =>
+            pill.classList.toggle('active', pill.dataset.module === currentModule));
+        }
+        renderTrail();
+        enterTrail();
         startLesson(target.scenario, Math.min(5, target.stars + 1));
         return;
       }
@@ -837,8 +852,8 @@
           p.classList.toggle('active', p.dataset.module === currentModule));
       }
       renderTrail();
-      const trail = document.getElementById('trail-container');
-      if (trail) trail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Segunda tela (trilha desse nível), para baixar e continuar.
+      enterTrail();
     });
   }
 
@@ -863,7 +878,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.7`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=13.8`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -1191,22 +1206,87 @@
     if (hfBanner) hfBanner.classList.add('hidden');
   }
 
+  /* v13.8: DUAS TELAS SEPARADAS.
+     Tela 1 = tela principal nova (view-dashboard): do "Olá" até
+     "Continue de onde parou". Tela 2 = sistema existente (view-home:
+     trilha de cenários), com a rolagem funcionando como antes.
+     Nada de tela principal empilhada acima da trilha na mesma rolagem:
+     clicar num cartão/botão navega para a segunda tela, onde a pessoa
+     parou; o menu "Início" e o botão "← Tela inicial" voltam para a
+     tela principal. */
+  function showView(view) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    const el = document.getElementById('view-' + view);
+    if (el) el.classList.add('active');
+    // A trilha (view-home) faz parte da área "Início" do menu inferior.
+    const navView = view === 'home' ? 'dashboard' : view;
+    document.querySelectorAll('.nav-btn').forEach((b) =>
+      b.classList.toggle('active', b.dataset.view === navView));
+    if (view === 'practice') renderErrorsList();
+    if (view === 'phrasebook') renderPhrasebook();
+    if (view === 'guides') renderGuides();
+    if (view === 'settings') renderSettings();
+  }
+
+  function enterDashboard() {
+    closeHomeRankingBubble();
+    // Cartões da tela principal sempre atualizados ao voltar.
+    renderHomeAuthAndGreeting();
+    renderDailyPhrase();
+    renderDueReviewsBanner();
+    renderHomeContinue();
+    renderHomeNotifPrompt();
+    showView('dashboard');
+    window.scrollTo(0, 0);
+  }
+
+  function enterTrail() {
+    closeHomeRankingBubble();
+    showView('home');
+    // Leva a pessoa para onde ela parou na trilha (lição atual).
+    // Dentro desta segunda tela a rolagem se movimenta normalmente,
+    // como sempre foi — inclusive se ela estiver lá no final.
+    requestAnimationFrame(() => {
+      if (trailCurrentEl && document.contains(trailCurrentEl) && trailCurrentEl.scrollIntoView) {
+        trailCurrentEl.scrollIntoView({ block: 'center' });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    });
+  }
+
   function bindNavigation() {
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopAllAudioModes();
-        closeHomeRankingBubble();
         const view = btn.dataset.view;
-        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-        document.getElementById('view-' + view).classList.add('active');
-        if (view === 'practice') renderErrorsList();
-        if (view === 'phrasebook') renderPhrasebook();
-        if (view === 'guides') renderGuides();
-        if (view === 'settings') renderSettings();
+        if (view === 'dashboard') {
+          enterDashboard();
+          return;
+        }
+        closeHomeRankingBubble();
+        showView(view);
+        window.scrollTo(0, 0);
       });
     });
+
+    // Tela principal -> segunda tela (trilha de cenários)
+    const scenariosBtn = document.getElementById('btn-home-scenarios');
+    if (scenariosBtn) {
+      scenariosBtn.addEventListener('click', () => {
+        stopAllAudioModes();
+        enterTrail();
+      });
+    }
+
+    // Segunda tela -> volta para a tela principal
+    const backBtn = document.getElementById('btn-back-dashboard');
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        stopAllAudioModes();
+        enterDashboard();
+      });
+    }
   }
 
   /* ==================== TAB 1: MÓDULOS, NÍVEIS E TRILHA ==================== */
@@ -1453,6 +1533,10 @@
     // por um instante e o navegador cortava a posição de rolagem).
     const scrollYBefore = window.scrollY || 0;
     const restoreScroll = () => {
+      // Só dentro da segunda tela (trilha). Re-renderizar a trilha com a
+      // tela principal aberta não pode mover a tela principal.
+      const trailView = document.getElementById('view-home');
+      if (!trailView || !trailView.classList.contains('active')) return;
       if (scrollYBefore > 0 && Math.abs((window.scrollY || 0) - scrollYBefore) > 1) {
         window.scrollTo(0, scrollYBefore);
       }
@@ -1516,6 +1600,7 @@
 
     const items = loadedScenarios.filter((s) => s.level === currentLevel);
     let activeBubbleEl = null;
+    trailCurrentEl = null;
     let completedInLevel = 0;
 
     items.forEach((s, idx) => {
@@ -1611,11 +1696,11 @@
       container.appendChild(card);
     });
 
-    // v13.7: tela inicial ESTÁTICA — nada de rolagem automática para a lição
-    // ativa. Antes, cada renderTrail() (abrir o app, sincronizar a nuvem,
-    // baixar nível, fechar lição) puxava a página sozinha e a tela "subia"
-    // no meio do caminho do aluno. Agora a página só se move quando a pessoa
-    // rola ou toca num cartão/botão.
+    // v13.8: renderTrail() NÃO rola a tela sozinho (abrir o app, sincronizar
+    // a nuvem, baixar nível). A rolagem até onde a pessoa parou acontece só
+    // ao ENTRAR na segunda tela (enterTrail), por clique dela. Dentro da
+    // trilha, a rolagem se movimenta normalmente, como antes.
+    trailCurrentEl = activeBubbleEl;
 
     // CARD DE CHECKPOINT AO FINAL DO NÍVEL
     const cpUnlocked = isCheckpointUnlocked(currentLevel);
@@ -1800,6 +1885,7 @@
       renderTopBar();
       renderTrail();
       renderSettings();
+      enterTrail();
     });
   }
 
@@ -1887,6 +1973,7 @@
       renderTopBar();
       renderTrail();
       renderSettings();
+      enterTrail();
     });
   }
 
@@ -1971,6 +2058,7 @@
       renderTopBar();
       renderTrail();
       renderSettings();
+      enterTrail();
     });
   }
 
@@ -2070,6 +2158,7 @@
       renderTopBar();
       renderTrail();
       renderSettings();
+      enterTrail();
     });
   }
 
@@ -2326,7 +2415,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.7` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=13.8` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -3021,6 +3110,7 @@
       renderTopBar();
       renderTrail();
       renderSettings();
+      enterTrail();
     });
   }
 
@@ -3821,7 +3911,7 @@
   function scheduleRankingPeek() {
     if (rankingPeekDone) return;
     setTimeout(() => {
-      const home = document.getElementById('view-home');
+      const home = document.getElementById('view-dashboard');
       if (!home || !home.classList.contains('active')) return;
       // Primeira entrada: o balão de cadastro vem primeiro; o do ranking
       // aparece depois que a pessoa se cadastrar ou tocar em "Agora não".
