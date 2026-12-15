@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=13.6" />
+  <link rel="stylesheet" href="/css/styles.css?v=13.7" />
 </head>
 <body>
   <div id="app">
@@ -79,7 +79,7 @@
               <button type="button" class="btn-text-small" id="btn-home-auth-skip" style="margin-top:6px;margin-bottom:0;">Agora não, estudar sem conta</button>
             </div>
 
-            <!-- Balão do Ranking Semanal: abre sozinho ao entrar (2–3s) e pelo troféu -->
+            <!-- Balão do Ranking Semanal: abre sozinho ao entrar (2s) e pelo troféu -->
             <div id="home-ranking-bubble" class="home-ranking-bubble hidden" role="region" aria-label="Ranking Semanal">
               <div class="home-ranking-bubble-head">
                 <div>
@@ -87,7 +87,7 @@
                   <p id="home-ranking-week" class="muted home-ranking-week">Semana atual • Reinicia toda segunda</p>
                 </div>
                 <div class="home-ranking-head-actions">
-                  <span id="home-ranking-countdown" class="home-ranking-countdown hidden" aria-hidden="true">3s</span>
+                  <span id="home-ranking-countdown" class="home-ranking-countdown hidden" aria-hidden="true">2s</span>
                   <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-refresh" title="Atualizar ranking">🔄</button>
                   <button type="button" class="icon-btn home-ranking-icon-btn" id="btn-home-ranking-close" title="Fechar">✕</button>
                 </div>
@@ -650,7 +650,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v13.6</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v13.7</p>
       </section>
     </main>
 
@@ -743,14 +743,14 @@
     <div class="lesson-body" id="guide-modal-body"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=13.6"></script>
-  <script src="/js/guides-data.js?v=13.6"></script>
-  <script src="/js/supabase-config.js?v=13.6"></script>
-  <script src="/js/cloud.js?v=13.6"></script>
-  <script src="/js/storage.js?v=13.6"></script>
-  <script src="/js/sfx.js?v=13.6"></script>
-  <script src="/js/speech.js?v=13.6"></script>
-  <script src="/js/app.js?v=13.6"></script>
+  <script src="/js/levels-meta.js?v=13.7"></script>
+  <script src="/js/guides-data.js?v=13.7"></script>
+  <script src="/js/supabase-config.js?v=13.7"></script>
+  <script src="/js/cloud.js?v=13.7"></script>
+  <script src="/js/storage.js?v=13.7"></script>
+  <script src="/js/sfx.js?v=13.7"></script>
+  <script src="/js/speech.js?v=13.7"></script>
+  <script src="/js/app.js?v=13.7"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
