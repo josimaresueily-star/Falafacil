@@ -3920,7 +3920,7 @@
       rankingPeekDone = true;
       if (!openHomeRankingBubble(3)) return;
       const cd = document.getElementById('home-ranking-countdown');
-      let left = 2;
+      let left = 3;
       if (cd) {
         cd.textContent = left + 's';
         cd.classList.remove('hidden');
@@ -3929,7 +3929,7 @@
         left--;
         if (cd && left > 0) cd.textContent = left + 's';
       }, 1000);
-      rankingPeekTimer = setTimeout(closeHomeRankingBubble, 2000);
+      rankingPeekTimer = setTimeout(closeHomeRankingBubble, 3000);
       // Se o aluno tocar no balão, ele fica aberto para ler com calma.
       const bubble = document.getElementById('home-ranking-bubble');
       if (bubble) {
