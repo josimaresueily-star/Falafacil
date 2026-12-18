@@ -91,7 +91,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=14.0';
+      img.src = url + '?v=14.2';
     });
   }
 
@@ -638,12 +638,17 @@
     dailyTranslationShown = false;
     enEl.textContent = phrase ? `“${phrase.en}”` : 'Baixe o Nível 1 para ver a frase de hoje.';
     const transBtn = document.getElementById('btn-daily-translation');
+    const transLabel = document.getElementById('daily-translation-label');
     const transText = document.getElementById('daily-translation-text');
     if (transBtn) {
       transBtn.classList.remove('revealed');
       transBtn.setAttribute('aria-expanded', 'false');
     }
-    if (transText) transText.textContent = 'Ouça primeiro — toque para ver a tradução';
+    if (transLabel) transLabel.textContent = 'toque para ver a tradução';
+    if (transText) {
+      transText.textContent = '';
+      transText.classList.add('hidden');
+    }
     const pronEl = document.getElementById('daily-pronunciation');
     if (pronEl) {
       pronEl.classList.add('hidden');
@@ -714,6 +719,7 @@
     const listenBtn = document.getElementById('btn-daily-listen');
     const repeatBtn = document.getElementById('btn-daily-repeat');
     const transBtn = document.getElementById('btn-daily-translation');
+    const transLabel = document.getElementById('daily-translation-label');
     const transText = document.getElementById('daily-translation-text');
     const statusEl = document.getElementById('daily-phrase-status');
 
@@ -725,8 +731,8 @@
         if (statusEl && !dailyTranslationShown) {
           statusEl.textContent = 'Agora toque em Repetir e fale a frase em voz alta.';
         }
-        if (transText && !dailyTranslationShown) {
-          transText.textContent = 'Tradução escondida — toque para ver';
+        if (transLabel && !dailyTranslationShown) {
+          transLabel.textContent = 'toque para ver a tradução';
         }
       });
     }
@@ -741,10 +747,14 @@
         dailyTranslationShown = !dailyTranslationShown;
         transBtn.classList.toggle('revealed', dailyTranslationShown);
         transBtn.setAttribute('aria-expanded', String(dailyTranslationShown));
+        if (transLabel) {
+          transLabel.textContent = dailyTranslationShown
+            ? 'ocultar tradução'
+            : 'toque para ver a tradução';
+        }
         if (transText) {
-          transText.textContent = dailyTranslationShown
-            ? dailyPhrase.pt
-            : 'Tradução escondida — toque para ver';
+          transText.textContent = dailyTranslationShown ? dailyPhrase.pt : '';
+          transText.classList.toggle('hidden', !dailyTranslationShown);
         }
       });
     }
@@ -878,7 +888,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=14.0`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=14.2`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -1070,7 +1080,7 @@
   }
 
 
-  /* ==================== v14.0: ESCRITA COM PEDACINHOS ====================
+  /* ==================== v14.2: ESCRITA COM PEDACINHOS ====================
      Frases médias e grandes: parte da frase já vem escrita e o aluno
      completa só os pedacinhos. Frases pequenas continuam como estavam
      (um campo só). Iniciante (níveis 1-2) com mais parte escrita,
@@ -1254,7 +1264,7 @@
     };
   }
 
-  /* ==================== v14.0: CADERNO DE ERROS ==================== */
+  /* ==================== v14.2: CADERNO DE ERROS ==================== */
   function errorNotebookCount() {
     return Array.isArray(state.frequentErrors) ? state.frequentErrors.length : 0;
   }
@@ -1380,7 +1390,7 @@
     });
   }
 
-  /* ==================== v14.0: DESAFIOS SEMANAIS POR TEMA ====================
+  /* ==================== v14.2: DESAFIOS SEMANAIS POR TEMA ====================
      Tema novo toda semana, metas curtas conforme o nível de quem chegou:
      quem acabou de chegar (níveis 1-2) recebe metas do tamanho dele, e
      quem entra no meio da semana conta a partir do dia em que entrou
@@ -1607,11 +1617,14 @@
     });
   }
 
-  /* ==================== v14.0: AJUSTES COM BOTÕES E BALÃO ====================
-     Das medalhas para baixo, cada assunto vira um botão limpo com o
-     estado atual; ao tocar, abre um balão grande com os controles que
+  /* ==================== v14.2: AJUSTES COM BOTÕES E BALÃO ====================
+     Ranking e Escudo ficam em dois cartões compactos lado a lado, como
+     na prévia aprovada. Das medalhas para baixo, cada assunto também vira
+     um botão limpo. Ao tocar, abre um balão grande com os controles que
      já existiam (mesmos ids e ligações, só mudaram de lugar). */
   const SETTINGS_GROUPS = [
+    { id: 'ranking', icon: '🏆', title: 'Ranking semanal', compact: true },
+    { id: 'shield', icon: '🛡️', title: 'Escudo e bônus', compact: true },
     { id: 'medals', icon: '🏆', title: 'Medalhas e cartão de conquista' },
     { id: 'review', icon: '🧠', title: 'Revisão espaçada' },
     { id: 'notif', icon: '🔔', title: 'Notificações diárias' },
@@ -1627,6 +1640,13 @@
   function settingsGroupStatus(id) {
     const accentNames = { 'en-US': 'Inglês (EUA)', 'en-GB': 'Inglês (Reino Unido)', 'en-AU': 'Inglês (Austrália)', 'en-CA': 'Inglês (Canadá)' };
     switch (id) {
+      case 'ranking':
+        return state.rankingOptIn === false ? 'Desativado' : `Ativado • ⭐ ${Number(state.weeklyStars) || 0}`;
+      case 'shield': {
+        if (state.shieldEnabled === false) return 'Desativado';
+        const shields = Number(state.streakShields) || 0;
+        return shields > 0 ? `${shields} escudo ativo` : 'Usado nesta semana';
+      }
       case 'medals': {
         const done = Object.values(state.completedLessons || {}).filter((v) => v >= 5).length;
         return `${done} de ${window.TOTAL_SCENARIOS} cenários dominados`;
@@ -1655,11 +1675,25 @@
     }
   }
 
+  function renderSettingsDuoStatus() {
+    const rankingStatus = document.getElementById('ranking-compact-status');
+    if (rankingStatus) {
+      rankingStatus.textContent = settingsGroupStatus('ranking');
+      rankingStatus.classList.toggle('is-off', state.rankingOptIn === false);
+    }
+    const shieldStatus = document.getElementById('shield-compact-status');
+    if (shieldStatus) {
+      shieldStatus.textContent = settingsGroupStatus('shield');
+      shieldStatus.classList.toggle('is-off', state.shieldEnabled === false);
+    }
+  }
+
   function renderSettingsButtons() {
+    renderSettingsDuoStatus();
     const holder = document.getElementById('settings-buttons');
     if (!holder) return;
     holder.innerHTML = '';
-    SETTINGS_GROUPS.forEach((group) => {
+    SETTINGS_GROUPS.filter((group) => !group.compact).forEach((group) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'settings-menu-btn';
@@ -1690,6 +1724,8 @@
       const el = document.getElementById(id);
       return el ? el.closest('.card') : null;
     };
+    const rankingCard = byChildId('select-ranking-optin');
+    const shieldCard = byChildId('select-shield-enabled');
     const medalsCard = byChildId('medals-grid');
     const reviewCard = byChildId('select-review-enabled');
     const notifCard = byChildId('select-notif-enabled');
@@ -1708,6 +1744,8 @@
       sheets[group.id] = sheet;
     });
 
+    if (rankingCard) sheets.ranking.appendChild(rankingCard);
+    if (shieldCard) sheets.shield.appendChild(shieldCard);
     if (medalsCard) sheets.medals.appendChild(medalsCard);
     if (reviewCard) sheets.review.appendChild(reviewCard);
     if (notifCard) sheets.notif.appendChild(notifCard);
@@ -1756,6 +1794,9 @@
       done.addEventListener('click', closeSettingsSheet);
       sheet.appendChild(done);
     });
+
+    document.querySelectorAll('[data-settings-group="ranking"], [data-settings-group="shield"]')
+      .forEach((btn) => btn.addEventListener('click', () => openSettingsSheet(btn.dataset.settingsGroup)));
 
     const closeBtn = document.getElementById('btn-close-settings-sheet');
     if (closeBtn) closeBtn.addEventListener('click', closeSettingsSheet);
@@ -3148,7 +3189,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=14.0` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=14.2` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -3526,7 +3567,7 @@
 
       const input = document.getElementById('lp-write-input');
       const hintBox = document.getElementById('lp-hint-box');
-      // v14.0: frase média/grande vira pedacinhos; pequena mantém o campo único.
+      // v14.2: frase média/grande vira pedacinhos; pequena mantém o campo único.
       const fill = buildFillWriting(
         document.getElementById('lp-fill-area'),
         phrase.en,
@@ -4044,7 +4085,7 @@
     document.getElementById('write-pt').textContent = p.pt;
     const input = document.getElementById('write-input');
     input.value = '';
-    // v14.0: frase média/grande vira pedacinhos; pequena mantém o campo único.
+    // v14.2: frase média/grande vira pedacinhos; pequena mantém o campo único.
     quickFill = buildFillWriting(
       document.getElementById('write-fill-area'),
       p.en,
@@ -4435,7 +4476,7 @@
     });
   }
 
-  // v14.0 Guias Forma A: cada seção vira um botão grande; ao tocar, abre
+  // v14.2 Guias Forma A: cada seção vira um botão grande; ao tocar, abre
   // só aquela parte num balão grande com rolagem própria. Sem frase de
   // ajuda embaixo dos botões — só os botões mesmo.
   function openGuideModal(guide) {

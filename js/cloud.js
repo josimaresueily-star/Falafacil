@@ -118,7 +118,7 @@
       if (!prev) {
         errMap.set(item.en, { ...item });
       } else {
-        // v14.0 caderno de erros: mantém a maior contagem de erros e de acertos seguidos
+        // v14.2 caderno de erros: mantém a maior contagem de erros e de acertos seguidos
         prev.count = Math.max(Number(prev.count) || 1, Number(item.count) || 1);
         prev.correctStreak = Math.max(Number(prev.correctStreak) || 0, Number(item.correctStreak) || 0);
         if (!prev.pt && item.pt) prev.pt = item.pt;
@@ -126,7 +126,7 @@
     });
     merged.frequentErrors = Array.from(errMap.values()).slice(0, 40);
 
-    // v14.0 desafio semanal: medalhas unidas; progresso da semana atual, o mais avançado
+    // v14.2 desafio semanal: medalhas unidas; progresso da semana atual, o mais avançado
     merged.challengeMedals = Array.from(new Set([
       ...(cloudState.challengeMedals || []),
       ...(localState.challengeMedals || [])

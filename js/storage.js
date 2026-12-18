@@ -1,4 +1,4 @@
-// FalaFácil v14.0 — Persistência Local, Caderno de Erros, Desafio Semanal, Escudo, Revisão, Ranking e Notificações
+// FalaFácil v14.2 — Persistência Local, Caderno de Erros, Desafio Semanal, Escudo, Revisão, Ranking e Notificações
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
@@ -97,7 +97,7 @@ const DEFAULT_STATE = {
   v13IdsMigrated: true,
   seenUnlockedGuides: [],
 
-  // v14.0: desafio semanal por tema (metas conforme o nível de quem chegou)
+  // v14.2: desafio semanal por tema (metas conforme o nível de quem chegou)
   weeklyChallenge: null,
   challengeMedals: []
 };
@@ -248,7 +248,7 @@ window.AppStorage = {
       if (!Array.isArray(parsed.seenUnlockedGuides)) {
         parsed.seenUnlockedGuides = [];
       }
-      // v14.0: caderno de erros ganha contagem de erros e acertos seguidos
+      // v14.2: caderno de erros ganha contagem de erros e acertos seguidos
       if (!Array.isArray(parsed.frequentErrors)) parsed.frequentErrors = [];
       parsed.frequentErrors = parsed.frequentErrors
         .filter((e) => e && e.en)
@@ -414,7 +414,7 @@ window.AppStorage = {
     if (!Array.isArray(state.frequentErrors)) state.frequentErrors = [];
     const existing = state.frequentErrors.find((e) => e.en === phraseObj.en);
     if (existing) {
-      // v14.0 caderno de erros: conta quantas vezes errou e zera os acertos seguidos
+      // v14.2 caderno de erros: conta quantas vezes errou e zera os acertos seguidos
       existing.count = (Number(existing.count) || 1) + 1;
       existing.correctStreak = 0;
       existing.lastErrorAt = getTodayISO();
@@ -436,7 +436,7 @@ window.AppStorage = {
     this.save(state);
   },
 
-  // v14.0: acerto numa frase do caderno. Com 3 acertos seguidos, a frase sai.
+  // v14.2: acerto numa frase do caderno. Com 3 acertos seguidos, a frase sai.
   recordErrorCorrect(state, enText) {
     if (!Array.isArray(state.frequentErrors) || !enText) return { tracked: false, removed: false, streak: 0 };
     const entry = state.frequentErrors.find((e) => e.en === enText);
