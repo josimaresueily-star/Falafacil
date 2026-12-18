@@ -113,9 +113,39 @@
     merged.favorites = Array.from(new Set([...(cloudState.favorites || []), ...(localState.favorites || [])]));
     const errMap = new Map();
     [...(cloudState.frequentErrors || []), ...(localState.frequentErrors || [])].forEach((item) => {
-      if (item && item.en && !errMap.has(item.en)) errMap.set(item.en, item);
+      if (!item || !item.en) return;
+      const prev = errMap.get(item.en);
+      if (!prev) {
+        errMap.set(item.en, { ...item });
+      } else {
+        // v14.0 caderno de erros: mantém a maior contagem de erros e de acertos seguidos
+        prev.count = Math.max(Number(prev.count) || 1, Number(item.count) || 1);
+        prev.correctStreak = Math.max(Number(prev.correctStreak) || 0, Number(item.correctStreak) || 0);
+        if (!prev.pt && item.pt) prev.pt = item.pt;
+      }
     });
     merged.frequentErrors = Array.from(errMap.values()).slice(0, 40);
+
+    // v14.0 desafio semanal: medalhas unidas; progresso da semana atual, o mais avançado
+    merged.challengeMedals = Array.from(new Set([
+      ...(cloudState.challengeMedals || []),
+      ...(localState.challengeMedals || [])
+    ]));
+    const locCh = localState.weeklyChallenge;
+    const cldCh = cloudState.weeklyChallenge;
+    if (locCh && cldCh && locCh.weekKey === cldCh.weekKey) {
+      merged.weeklyChallenge = {
+        ...cldCh,
+        ...locCh,
+        scenarioIds: Array.from(new Set([...(cldCh.scenarioIds || []), ...(locCh.scenarioIds || [])])),
+        phraseCount: Math.max(Number(locCh.phraseCount) || 0, Number(cldCh.phraseCount) || 0),
+        studyDays: Array.from(new Set([...(cldCh.studyDays || []), ...(locCh.studyDays || [])])),
+        claimed: Array.from(new Set([...(cldCh.claimed || []), ...(locCh.claimed || [])])),
+        medalAwarded: Boolean(locCh.medalAwarded || cldCh.medalAwarded)
+      };
+    } else {
+      merged.weeklyChallenge = locCh || cldCh || null;
+    }
 
     // Ofensiva e estrelas bônus
     merged.streak = Math.max(Number(localState.streak || 0), Number(cloudState.streak || 0));

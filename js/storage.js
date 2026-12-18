@@ -1,4 +1,4 @@
-// FalaFácil v13.4 — Persistência Local, Escudo de Ofensiva, Revisão Espaçada, Ranking e Notificações
+// FalaFácil v14.0 — Persistência Local, Caderno de Erros, Desafio Semanal, Escudo, Revisão, Ranking e Notificações
 const STORAGE_KEY = 'falafacil_state_v1';
 const LEVEL_PREFIX = 'falafacil_level_data_';
 const DATA_VERSION_KEY = 'falafacil_data_version';
@@ -95,7 +95,11 @@ const DEFAULT_STATE = {
 
   v12DefaultsApplied: true,
   v13IdsMigrated: true,
-  seenUnlockedGuides: []
+  seenUnlockedGuides: [],
+
+  // v14.0: desafio semanal por tema (metas conforme o nível de quem chegou)
+  weeklyChallenge: null,
+  challengeMedals: []
 };
 
 window.AppStorage = {
@@ -243,6 +247,19 @@ window.AppStorage = {
       }
       if (!Array.isArray(parsed.seenUnlockedGuides)) {
         parsed.seenUnlockedGuides = [];
+      }
+      // v14.0: caderno de erros ganha contagem de erros e acertos seguidos
+      if (!Array.isArray(parsed.frequentErrors)) parsed.frequentErrors = [];
+      parsed.frequentErrors = parsed.frequentErrors
+        .filter((e) => e && e.en)
+        .map((e) => ({
+          ...e,
+          count: Math.max(1, Number(e.count) || 1),
+          correctStreak: Math.max(0, Number(e.correctStreak) || 0)
+        }));
+      if (!Array.isArray(parsed.challengeMedals)) parsed.challengeMedals = [];
+      if (parsed.weeklyChallenge && typeof parsed.weeklyChallenge !== 'object') {
+        parsed.weeklyChallenge = null;
       }
 
       const today = getTodayISO();
@@ -395,18 +412,44 @@ window.AppStorage = {
   recordErrorPhrase(state, phraseObj, meta = {}) {
     if (!phraseObj || !phraseObj.en) return;
     if (!Array.isArray(state.frequentErrors)) state.frequentErrors = [];
-    const exists = state.frequentErrors.some((e) => e.en === phraseObj.en);
-    if (!exists) {
+    const existing = state.frequentErrors.find((e) => e.en === phraseObj.en);
+    if (existing) {
+      // v14.0 caderno de erros: conta quantas vezes errou e zera os acertos seguidos
+      existing.count = (Number(existing.count) || 1) + 1;
+      existing.correctStreak = 0;
+      existing.lastErrorAt = getTodayISO();
+      if (!existing.pt && phraseObj.pt) existing.pt = phraseObj.pt;
+    } else {
       state.frequentErrors.unshift({
         en: phraseObj.en,
         pt: phraseObj.pt,
         tip: phraseObj.tip || '',
         category: meta.category || phraseObj.category || 'Revisão',
-        level: meta.level || phraseObj.level || 1
+        level: meta.level || phraseObj.level || 1,
+        scenarioId: meta.id || phraseObj.scenarioId || null,
+        count: 1,
+        correctStreak: 0,
+        lastErrorAt: getTodayISO()
       });
       if (state.frequentErrors.length > 40) state.frequentErrors.pop();
-      this.save(state);
     }
+    this.save(state);
+  },
+
+  // v14.0: acerto numa frase do caderno. Com 3 acertos seguidos, a frase sai.
+  recordErrorCorrect(state, enText) {
+    if (!Array.isArray(state.frequentErrors) || !enText) return { tracked: false, removed: false, streak: 0 };
+    const entry = state.frequentErrors.find((e) => e.en === enText);
+    if (!entry) return { tracked: false, removed: false, streak: 0 };
+    entry.correctStreak = (Number(entry.correctStreak) || 0) + 1;
+    const streak = entry.correctStreak;
+    let removed = false;
+    if (streak >= 3) {
+      state.frequentErrors = state.frequentErrors.filter((e) => e.en !== enText);
+      removed = true;
+    }
+    this.save(state);
+    return { tracked: true, removed, streak };
   },
 
   removeErrorPhrase(state, enText) {

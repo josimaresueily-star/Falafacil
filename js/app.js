@@ -91,7 +91,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = url + '?v=13.8';
+      img.src = url + '?v=14.0';
     });
   }
 
@@ -650,7 +650,7 @@
       pronEl.innerHTML = '';
     }
     const statusEl = document.getElementById('daily-phrase-status');
-    if (statusEl) statusEl.textContent = phrase ? 'Toque em Ouvir e depois repita em voz alta.' : '';
+    if (statusEl) statusEl.textContent = '';
   }
 
   function cleanWordForMatch(word) {
@@ -878,7 +878,7 @@
       return true;
     }
     try {
-      const resp = await fetch(`/data/level-${levelNum}.json?v=13.8`, { cache: 'no-store' });
+      const resp = await fetch(`/data/level-${levelNum}.json?v=14.0`, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       window.AppStorage.saveLevelData(levelNum, data);
@@ -920,6 +920,9 @@
     bindSettings();
     bindLessonModal();
     bindGuidesAndSceneModals();
+    bindChallenge();
+    bindErrorNotebook();
+    setupSettingsSheets();
     updateGuidesNavBadge();
 
     // Baixa automaticamente apenas o Nível 1 na primeira vez
@@ -948,8 +951,10 @@
     renderErrorsList();
     renderPhrasebook();
     renderSettings();
+    syncWeeklyChallenge();
+    renderErrorNotebookBadges();
 
-    // v13.7: balão do ranking abre sozinho ao entrar e fecha em 2s
+    // v13.7: balão do ranking abre sozinho ao entrar e fecha em 3s
     scheduleRankingPeek();
 
     checkDueDailyReminder();
@@ -1062,6 +1067,730 @@
       .split(' ')
       .map((w) => (w.length <= 2 ? w : w[0] + '_'.repeat(Math.min(w.length - 1, 5))))
       .join(' ');
+  }
+
+
+  /* ==================== v14.0: ESCRITA COM PEDACINHOS ====================
+     Frases médias e grandes: parte da frase já vem escrita e o aluno
+     completa só os pedacinhos. Frases pequenas continuam como estavam
+     (um campo só). Iniciante (níveis 1-2) com mais parte escrita,
+     intermediário (3-6) com menos, final (7-10) com quase nada escrito
+     e a dica mostrando a letra inicial de cada palavra, como antes. */
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function writingStageForLevel(level) {
+    const lvl = Number(level) || 1;
+    if (lvl <= 2) return 'iniciante';
+    if (lvl <= 6) return 'intermediario';
+    return 'final';
+  }
+
+  // Decide quais palavras viram pedacinho em branco. Retorna null para
+  // frase pequena (<= 5 palavras), que mantém o campo único de sempre.
+  function planFillBlanks(en, level) {
+    const tokens = String(en || '').trim().split(/\s+/).filter(Boolean);
+    if (tokens.length <= 5) return null;
+    const stage = writingStageForLevel(level);
+    let blankCount;
+    if (stage === 'iniciante') blankCount = Math.min(3, Math.ceil(tokens.length / 4));
+    else if (stage === 'intermediario') blankCount = Math.min(5, Math.ceil(tokens.length / 2.5));
+    else blankCount = tokens.length - 1; // final: só a primeira palavra vem escrita
+    blankCount = Math.max(1, Math.min(blankCount, tokens.length - 1));
+
+    const parts = tokens.map((tok) => {
+      const m = tok.match(/^([^A-Za-z0-9']*)([A-Za-z0-9']+)([^A-Za-z0-9']*)$/);
+      return m
+        ? { raw: tok, prefix: m[1], core: m[2], suffix: m[3] }
+        : { raw: tok, prefix: '', core: tok, suffix: '' };
+    });
+
+    const blanks = new Set();
+    if (stage === 'final') {
+      for (let i = 1; i < parts.length; i++) blanks.add(i);
+    } else {
+      // Pedacinhos espalhados pela frase, preferindo palavras de conteúdo
+      // (3+ letras) e nunca a primeira palavra, que abre a frase escrita.
+      const candidates = parts
+        .map((part, idx) => ({ idx, len: part.core.length }))
+        .filter((c) => c.idx > 0);
+      // Prefere palavras de conteúdo (4+ letras), espalhadas pela frase;
+      // palavrinhas curtas só entram se faltar palavra de conteúdo.
+      const content = candidates.filter((c) => c.len >= 4);
+      const pool = content.length >= blankCount ? content : candidates;
+      const step = pool.length / blankCount;
+      for (let k = 0; k < blankCount; k++) {
+        let pos = Math.min(pool.length - 1, Math.floor(k * step + step / 2));
+        let guard = 0;
+        while (blanks.has(pool[pos].idx) && guard < pool.length) {
+          pos = (pos + 1) % pool.length;
+          guard++;
+        }
+        blanks.add(pool[pos].idx);
+      }
+    }
+    return { stage, parts, blanks };
+  }
+
+  // Monta a frase com pedacinhos dentro de `container`.
+  // onEnterLast: chamado ao apertar Enter no último pedacinho (Verificar).
+  function buildFillWriting(container, en, level, onEnterLast) {
+    const plan = planFillBlanks(en, level);
+    if (!plan || !container) return null;
+    container.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'fill-writing';
+    const inputs = [];
+
+    plan.parts.forEach((part, idx) => {
+      if (idx > 0) wrap.appendChild(document.createTextNode(' '));
+      if (!plan.blanks.has(idx)) {
+        const span = document.createElement('span');
+        span.className = 'fill-written';
+        span.textContent = part.raw;
+        wrap.appendChild(span);
+        return;
+      }
+      if (part.prefix) wrap.appendChild(document.createTextNode(part.prefix));
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'fill-blank';
+      input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+      input.spellcheck = false;
+      input.setAttribute('aria-label', 'Complete a palavra que falta');
+      input.style.width = `${Math.max(3, part.core.length + 1)}ch`;
+      input.dataset.expected = part.core;
+      inputs.push(input);
+      wrap.appendChild(input);
+      if (part.suffix) {
+        const suf = document.createElement('span');
+        suf.className = 'fill-written';
+        suf.textContent = part.suffix;
+        wrap.appendChild(suf);
+      }
+    });
+    container.appendChild(wrap);
+
+    inputs.forEach((input, i) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          // Terminou o pedacinho: o cursor pula sozinho para o próximo.
+          e.preventDefault();
+          const next = inputs[i + 1];
+          if (next) {
+            next.focus();
+            next.select();
+          } else if (e.key === 'Enter' && typeof onEnterLast === 'function') {
+            onEnterLast();
+          }
+        } else if (e.key === 'Backspace' && !input.value && inputs[i - 1]) {
+          e.preventDefault();
+          inputs[i - 1].focus();
+        }
+      });
+      input.addEventListener('input', () => {
+        // Colou ou digitou com espaço: distribui e avança.
+        if (/\s/.test(input.value)) {
+          const pieces = input.value.trim().split(/\s+/).filter(Boolean);
+          input.value = pieces[0] || '';
+          let target = i + 1;
+          pieces.slice(1).forEach((piece) => {
+            if (inputs[target]) inputs[target].value = piece;
+            target++;
+          });
+          const next = inputs[Math.min(target, inputs.length - 1)];
+          if (next && pieces.length > 1) {
+            next.focus();
+            next.select();
+          }
+        }
+        input.classList.remove('fill-ok', 'fill-wrong');
+      });
+    });
+
+    return {
+      stage: plan.stage,
+      inputs,
+      focusFirst() {
+        if (inputs[0]) inputs[0].focus();
+      },
+      getValue() {
+        let n = 0;
+        return plan.parts.map((part, idx) => {
+          if (!plan.blanks.has(idx)) return part.raw;
+          const val = (inputs[n] ? inputs[n].value : '').trim();
+          n++;
+          return part.prefix + val + part.suffix;
+        }).join(' ');
+      },
+      // Confere pedacinho por pedacinho e marca cada um.
+      check() {
+        let allOk = true;
+        inputs.forEach((input) => {
+          const ok = normalizeText(input.value) === normalizeText(input.dataset.expected);
+          input.classList.toggle('fill-ok', ok);
+          input.classList.toggle('fill-wrong', !ok);
+          if (!ok) allOk = false;
+        });
+        return allOk;
+      },
+      setDisabled(disabled) {
+        inputs.forEach((input) => { input.disabled = disabled; });
+      },
+      hintText() {
+        if (plan.stage === 'final') return 'Dica: ' + makeHint(en);
+        let n = 0;
+        const shown = plan.parts.map((part, idx) => {
+          if (!plan.blanks.has(idx)) return part.raw;
+          n++;
+          return part.prefix + '____' + part.suffix;
+        }).join(' ');
+        return `Dica: complete os ${n} pedacinhos — ${shown}`;
+      }
+    };
+  }
+
+  /* ==================== v14.0: CADERNO DE ERROS ==================== */
+  function errorNotebookCount() {
+    return Array.isArray(state.frequentErrors) ? state.frequentErrors.length : 0;
+  }
+
+  function renderErrorNotebookBadges() {
+    const count = errorNotebookCount();
+    const homeCount = document.getElementById('home-errors-count');
+    const homeSub = document.getElementById('home-errors-sub');
+    const practiceCount = document.getElementById('practice-errors-count');
+    const practiceSub = document.getElementById('practice-errors-sub');
+    if (homeCount) homeCount.textContent = String(count);
+    if (practiceCount) practiceCount.textContent = String(count);
+    const sub = count === 0
+      ? 'Nenhuma frase guardada 🎉'
+      : count === 1
+        ? '1 frase para revisar'
+        : `${count} frases para revisar`;
+    if (homeSub) homeSub.textContent = sub;
+    if (practiceSub) practiceSub.textContent = count === 0
+      ? 'Frases que você errou, para revisar até dominar'
+      : sub + ' — toque para revisar';
+  }
+
+  function openErrorNotebook() {
+    stopAllAudioModes();
+    closeHomeRankingBubble();
+    showView('practice');
+    const btn = document.querySelector('.mode-btn[data-mode="errors"]');
+    if (btn) btn.click();
+    window.scrollTo(0, 0);
+  }
+
+  // Acerto/erro numa frase que está no caderno: 3 acertos seguidos e sai.
+  function noteNotebookResult(phrase, ok) {
+    if (!phrase || !phrase.en) return;
+    if (ok) {
+      const res = window.AppStorage.recordErrorCorrect(state, phrase.en);
+      if (res.tracked && res.removed) {
+        showToast('📕 Muito bem! Essa frase saiu do seu caderno de erros 🎉');
+      }
+    }
+    renderErrorNotebookBadges();
+  }
+
+  function startErrorReview() {
+    const errs = (state.frequentErrors || []).slice();
+    if (!errs.length) {
+      showToast('📕 Seu caderno de erros está vazio. Continue estudando! 🎉');
+      return;
+    }
+    const methods = isMicMuted() ? ['writing', 'blocks', 'listening'] : ['writing', 'listening', 'blocks', 'shadowing'];
+    const selected = shuffle(errs).slice(0, Math.min(10, errs.length));
+    const queue = selected.map((e, idx) => ({
+      phrase: {
+        en: e.en,
+        pt: e.pt,
+        tip: e.tip || '',
+        category: e.category || 'Caderno de erros',
+        level: e.level || 1,
+        emoji: '📕'
+      },
+      method: methods[idx % methods.length],
+      isReview: true,
+      isRetry: false,
+      reviewFrom: 'Caderno de erros'
+    }));
+    lesson = {
+      mode: 'errors',
+      levelNum: currentLevel,
+      practiceQueue: queue,
+      subIndex: 0,
+      errors: 0,
+      totalChecks: 0,
+      builtChunks: [],
+      notebookBefore: errs.length
+    };
+    updateLessonVoiceButton();
+    document.getElementById('lesson-modal').classList.remove('hidden');
+    renderErrorReviewStep();
+  }
+
+  function renderErrorReviewStep() {
+    const total = lesson.practiceQueue.length;
+    const pct = Math.round((lesson.subIndex / total) * 100);
+    document.getElementById('lesson-progress-fill').style.width = pct + '%';
+    document.getElementById('lesson-step-label').textContent = `Caderno ${lesson.subIndex + 1}/${total}`;
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = '';
+    footer.innerHTML = '';
+    renderPracticeTask(body, footer, 'errors');
+  }
+
+  function finishErrorReview() {
+    const accuracy = lesson.totalChecks > 0 ? Math.round((1 - lesson.errors / lesson.totalChecks) * 100) : 100;
+    const remaining = errorNotebookCount();
+    const removed = Math.max(0, (lesson.notebookBefore || 0) - remaining);
+    state = window.AppStorage.recordStudy(state, 2);
+    notifyStreakBonusIfAny();
+    sfxShower();
+    document.getElementById('lesson-progress-fill').style.width = '100%';
+    document.getElementById('lesson-step-label').textContent = 'Caderno revisado! 📕';
+    const body = document.getElementById('lesson-body');
+    const footer = document.getElementById('lesson-footer');
+    body.innerHTML = `
+      <div class="complete-screen">
+        <div style="font-size:3.6rem;">📕</div>
+        <h2 style="margin-top:10px;">Revisão do caderno concluída!</h2>
+        <p class="muted" style="margin-top:8px;">Precisão: <strong>${accuracy}%</strong></p>
+        <p style="margin-top:10px;font-size:0.92rem;">${remaining === 0
+          ? '🎉 Seu caderno ficou vazio. Você dominou todas as frases!'
+          : `Faltam <strong>${remaining}</strong> ${remaining === 1 ? 'frase' : 'frases'} no caderno. Acerte 3 vezes seguidas e cada uma sai.`}</p>
+        ${removed > 0 ? `<div class="phase-saved-pill">✅ ${removed} ${removed === 1 ? 'frase saiu' : 'frases saíram'} do caderno</div>` : ''}
+      </div>
+    `;
+    footer.innerHTML = `<button class="btn-green" id="btn-errors-close">Voltar</button>`;
+    document.getElementById('btn-errors-close').addEventListener('click', () => {
+      document.getElementById('lesson-modal').classList.add('hidden');
+      lesson = null;
+      renderTopBar();
+      renderErrorsList();
+      openErrorNotebook();
+    });
+  }
+
+  /* ==================== v14.0: DESAFIOS SEMANAIS POR TEMA ====================
+     Tema novo toda semana, metas curtas conforme o nível de quem chegou:
+     quem acabou de chegar (níveis 1-2) recebe metas do tamanho dele, e
+     quem entra no meio da semana conta a partir do dia em que entrou
+     (contadores zerados na entrada; meta de dias limitada aos dias que
+     restam na semana). Cada meta vale +5 ⭐ extras no ranking semanal
+     (3 metas = +15 ⭐) e completar as 3 rende a medalha da semana. */
+  const CHALLENGE_THEMES = [
+    { name: 'Viagem', emoji: '🧭', motto: 'Viaje sem travar no inglês' },
+    { name: 'Restaurante', emoji: '🍽️', motto: 'Peça sua comida com confiança' },
+    { name: 'Trabalho', emoji: '💼', motto: 'Inglês para o seu dia de trabalho' },
+    { name: 'Compras', emoji: '🛍️', motto: 'Compre sem medo de errar' },
+    { name: 'Saúde', emoji: '🩺', motto: 'Explique o que você sente' },
+    { name: 'Conversa', emoji: '💬', motto: 'Bata papo sem travar' },
+    { name: 'Hotel e Transporte', emoji: '🏨', motto: 'Chegue a qualquer lugar' },
+    { name: 'Dia a Dia', emoji: '☀️', motto: 'O inglês da sua rotina' }
+  ];
+  const CHALLENGE_GOAL_STARS = 5;
+
+  function challengeThemeForWeek(weekKey) {
+    const m = String(weekKey || '').match(/W(\d+)$/);
+    const weekNo = m ? Number(m[1]) : 1;
+    return CHALLENGE_THEMES[(weekNo - 1) % CHALLENGE_THEMES.length];
+  }
+
+  function challengeTier() {
+    const target = getContinueTarget();
+    const lvl = target ? target.level : 10;
+    if (lvl <= 2) return 'iniciante';
+    if (lvl <= 6) return 'intermediario';
+    return 'avancado';
+  }
+
+  function ensureWeeklyChallenge() {
+    const weekKey = window.AppStorage.getISOWeekKey();
+    if (!Array.isArray(state.challengeMedals)) state.challengeMedals = [];
+    let ch = state.weeklyChallenge;
+    if (!ch || ch.weekKey !== weekKey) {
+      ch = {
+        weekKey,
+        joinedAt: window.AppStorage.getTodayISO(),
+        tier: challengeTier(),
+        scenarioIds: [],
+        phraseCount: 0,
+        studyDays: [],
+        claimed: [],
+        medalAwarded: false
+      };
+      state.weeklyChallenge = ch;
+      window.AppStorage.save(state);
+    }
+    if (!Array.isArray(ch.scenarioIds)) ch.scenarioIds = [];
+    if (!Array.isArray(ch.studyDays)) ch.studyDays = [];
+    if (!Array.isArray(ch.claimed)) ch.claimed = [];
+    return ch;
+  }
+
+  function challengeGoals(ch) {
+    const targets = {
+      iniciante: { scenarios: 2, phrases: 10, days: 3 },
+      intermediario: { scenarios: 3, phrases: 20, days: 5 },
+      avancado: { scenarios: 4, phrases: 30, days: 5 }
+    }[ch.tier] || { scenarios: 2, phrases: 10, days: 3 };
+    // Quem entra no meio da semana: a meta de dias não passa dos dias que
+    // restam até domingo, contando hoje.
+    const today = new Date();
+    const dow = today.getDay() || 7; // 1=segunda ... 7=domingo
+    const daysLeft = 7 - dow + 1;
+    const theme = challengeThemeForWeek(ch.weekKey);
+    return [
+      {
+        id: 'scenarios',
+        icon: '🎯',
+        label: `Completar ${targets.scenarios} cenários`,
+        progress: Math.min(ch.scenarioIds.length, targets.scenarios),
+        target: targets.scenarios
+      },
+      {
+        id: 'phrases',
+        icon: '📖',
+        label: `Praticar ${targets.phrases} frases`,
+        progress: Math.min(Number(ch.phraseCount) || 0, targets.phrases),
+        target: targets.phrases
+      },
+      {
+        id: 'days',
+        icon: '📅',
+        label: `Treinar ${Math.min(targets.days, daysLeft)} ${Math.min(targets.days, daysLeft) === 1 ? 'dia' : 'dias'} na semana`,
+        progress: Math.min(ch.studyDays.length, Math.min(targets.days, daysLeft)),
+        target: Math.min(targets.days, daysLeft)
+      }
+    ].map((g) => ({ ...g, done: g.progress >= g.target, theme: theme.name }));
+  }
+
+  // Atualiza o desafio (dia de estudo de hoje, metas cumpridas, medalha)
+  // e o cartão fino da tela inicial. Retorna as metas.
+  function syncWeeklyChallenge() {
+    const ch = ensureWeeklyChallenge();
+    const today = window.AppStorage.getTodayISO();
+    let changed = false;
+    if (state.lastStudyDate === today && today >= ch.joinedAt && !ch.studyDays.includes(today)) {
+      ch.studyDays.push(today);
+      changed = true;
+    }
+    const goals = challengeGoals(ch);
+    let awarded = 0;
+    goals.forEach((g) => {
+      if (g.done && !ch.claimed.includes(g.id)) {
+        ch.claimed.push(g.id);
+        awarded += CHALLENGE_GOAL_STARS;
+        changed = true;
+      }
+    });
+    if (awarded > 0) {
+      window.AppStorage.addWeeklyStars(state, awarded);
+      showToast(`🧭 Meta do desafio cumprida! +${awarded} ⭐ no ranking semanal`);
+    }
+    if (goals.every((g) => g.done) && !ch.medalAwarded) {
+      ch.medalAwarded = true;
+      if (!state.challengeMedals.includes(ch.weekKey)) state.challengeMedals.push(ch.weekKey);
+      changed = true;
+      setTimeout(() => showToast('🏅 Você ganhou a medalha do desafio da semana!'), awarded > 0 ? 2700 : 400);
+    }
+    if (changed) window.AppStorage.save(state);
+    renderChallengeCard(goals);
+    return goals;
+  }
+
+  function renderChallengeCard(goals) {
+    const titleEl = document.getElementById('home-challenge-title');
+    if (!titleEl) return;
+    const ch = ensureWeeklyChallenge();
+    const list = goals || challengeGoals(ch);
+    const theme = challengeThemeForWeek(ch.weekKey);
+    const doneCount = list.filter((g) => g.done).length;
+    titleEl.textContent = `${theme.name} • ${doneCount} de ${list.length} metas`;
+    const fill = document.getElementById('home-challenge-fill');
+    if (fill) fill.style.width = `${Math.round((doneCount / list.length) * 100)}%`;
+    const pts = document.getElementById('home-challenge-pts');
+    if (pts) pts.textContent = ch.medalAwarded ? '🏅 Ganhou!' : `+${CHALLENGE_GOAL_STARS * list.length} ⭐`;
+    const icon = document.querySelector('.home-challenge-icon');
+    if (icon) icon.textContent = theme.emoji;
+  }
+
+  function recordChallengePhrase() {
+    const ch = ensureWeeklyChallenge();
+    ch.phraseCount = (Number(ch.phraseCount) || 0) + 1;
+    window.AppStorage.save(state);
+    syncWeeklyChallenge();
+  }
+
+  function recordChallengeScenario(scenarioId) {
+    const ch = ensureWeeklyChallenge();
+    if (scenarioId && !ch.scenarioIds.includes(scenarioId)) {
+      ch.scenarioIds.push(scenarioId);
+      window.AppStorage.save(state);
+    }
+    syncWeeklyChallenge();
+  }
+
+  function openChallengeModal() {
+    const modal = document.getElementById('challenge-modal');
+    const body = document.getElementById('challenge-modal-body');
+    if (!modal || !body) return;
+    const goals = syncWeeklyChallenge();
+    const ch = ensureWeeklyChallenge();
+    const theme = challengeThemeForWeek(ch.weekKey);
+    const tierLabel = { iniciante: 'metas do seu tamanho, para quem está começando', intermediario: 'metas de nível intermediário', avancado: 'metas de nível avançado' }[ch.tier] || '';
+    const medals = (state.challengeMedals || []).length;
+    body.innerHTML = `
+      <div class="challenge-hero">
+        <span class="challenge-hero-tag">SEMANA ${escapeHtml(theme.name.toUpperCase())}</span>
+        <strong>${theme.emoji} ${escapeHtml(theme.motto)}</strong>
+        <span>Termina domingo • ${escapeHtml(tierLabel)}</span>
+      </div>
+      ${goals.map((g) => `
+        <div class="challenge-goal ${g.done ? 'done' : ''}">
+          <span class="challenge-goal-icon" aria-hidden="true">${g.icon}</span>
+          <span class="challenge-goal-main">
+            <strong>${escapeHtml(g.label)}</strong>
+            <span class="challenge-goal-sub">${g.progress} de ${g.target}</span>
+            <span class="challenge-goal-track"><span class="challenge-goal-fill" style="width:${Math.round((g.progress / g.target) * 100)}%"></span></span>
+          </span>
+          <span class="challenge-goal-side">
+            <span class="challenge-goal-check">${g.done ? '✅' : '⬜'}</span>
+            <span class="challenge-goal-stars">+${CHALLENGE_GOAL_STARS} ⭐</span>
+          </span>
+        </div>`).join('')}
+      <div class="challenge-reward">
+        🏅 <strong>Ao completar as ${goals.length} metas:</strong>
+        medalha da semana + ${CHALLENGE_GOAL_STARS * goals.length} ⭐ extras no ranking semanal.
+        ${ch.medalAwarded ? '<br>✅ Medalha desta semana já é sua!' : ''}
+        ${medals > 0 ? `<br>Você já tem ${medals} ${medals === 1 ? 'medalha' : 'medalhas'} de desafio.` : ''}
+      </div>
+      <button type="button" class="btn-secondary" id="btn-challenge-ranking" style="width:100%;margin-bottom:10px;">🏆 Ver ranking semanal</button>
+      <button type="button" class="btn-green" id="btn-challenge-continue" style="width:100%;">▶ Continuar o desafio</button>
+    `;
+    modal.classList.remove('hidden');
+    document.getElementById('btn-challenge-ranking').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      openRankingModal();
+    });
+    document.getElementById('btn-challenge-continue').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      const btn = document.getElementById('btn-home-continue');
+      if (btn) btn.click();
+    });
+  }
+
+  function bindErrorNotebook() {
+    const homeBtn = document.getElementById('btn-home-errors');
+    if (homeBtn) homeBtn.addEventListener('click', openErrorNotebook);
+    const practiceBtn = document.getElementById('btn-practice-errors');
+    if (practiceBtn) practiceBtn.addEventListener('click', openErrorNotebook);
+    const reviewBtn = document.getElementById('btn-errors-review');
+    if (reviewBtn) reviewBtn.addEventListener('click', startErrorReview);
+  }
+
+  function bindChallenge() {
+    const card = document.getElementById('btn-home-challenge');
+    if (card) card.addEventListener('click', openChallengeModal);
+    const close = document.getElementById('btn-close-challenge');
+    if (close) close.addEventListener('click', () => {
+      document.getElementById('challenge-modal').classList.add('hidden');
+    });
+  }
+
+  /* ==================== v14.0: AJUSTES COM BOTÕES E BALÃO ====================
+     Das medalhas para baixo, cada assunto vira um botão limpo com o
+     estado atual; ao tocar, abre um balão grande com os controles que
+     já existiam (mesmos ids e ligações, só mudaram de lugar). */
+  const SETTINGS_GROUPS = [
+    { id: 'medals', icon: '🏆', title: 'Medalhas e cartão de conquista' },
+    { id: 'review', icon: '🧠', title: 'Revisão espaçada' },
+    { id: 'notif', icon: '🔔', title: 'Notificações diárias' },
+    { id: 'accent', icon: '🗣️', title: 'Sotaque do áudio' },
+    { id: 'voices', icon: '🎙️', title: 'Vozes e áudio' },
+    { id: 'goal', icon: '🎯', title: 'Meta diária' },
+    { id: 'speed', icon: '⏩', title: 'Velocidade e efeitos' },
+    { id: 'account', icon: '☁️', title: 'Conta e backup' }
+  ];
+  let settingsSheetsReady = false;
+  let openSettingsSheetId = null;
+
+  function settingsGroupStatus(id) {
+    const accentNames = { 'en-US': 'Inglês (EUA)', 'en-GB': 'Inglês (Reino Unido)', 'en-AU': 'Inglês (Austrália)', 'en-CA': 'Inglês (Canadá)' };
+    switch (id) {
+      case 'medals': {
+        const done = Object.values(state.completedLessons || {}).filter((v) => v >= 5).length;
+        return `${done} de ${window.TOTAL_SCENARIOS} cenários dominados`;
+      }
+      case 'review':
+        return state.spacedReviewEnabled === false ? 'Desativada' : 'Ativada • ciclo 3 → 7 → 15 → 30 dias';
+      case 'notif': {
+        if (state.notifEnabled === false) return 'Desativadas';
+        const times = Array.isArray(state.notifTimes) ? state.notifTimes.filter(Boolean) : [];
+        return times.length ? times.join(' e ') : 'Ativadas';
+      }
+      case 'accent':
+        return accentNames[state.accent] || 'Inglês (EUA)';
+      case 'voices':
+        return `${state.voiceGender === 'male' ? 'Voz masculina' : 'Voz feminina'} • áudio neural ${state.dialogueAudioEnabled === false ? 'desligado' : 'ligado'}`;
+      case 'goal':
+        return `${Number(state.dailyGoal) || 15} min por dia`;
+      case 'speed':
+        return `${Number(state.rate) || 0.95}x • efeitos ${state.sfxEnabled === false ? 'silenciosos' : 'ligados'}`;
+      case 'account':
+        return window.AppCloud && window.AppCloud.getUser && window.AppCloud.getUser()
+          ? 'Conectado à nuvem'
+          : 'Backup, atualização e conta';
+      default:
+        return '';
+    }
+  }
+
+  function renderSettingsButtons() {
+    const holder = document.getElementById('settings-buttons');
+    if (!holder) return;
+    holder.innerHTML = '';
+    SETTINGS_GROUPS.forEach((group) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'settings-menu-btn';
+      btn.dataset.settingsGroup = group.id;
+      btn.innerHTML = `
+        <span class="settings-menu-icon" aria-hidden="true">${group.icon}</span>
+        <span class="settings-menu-main">
+          <strong>${escapeHtml(group.title)}</strong>
+          <span class="settings-menu-status">${escapeHtml(settingsGroupStatus(group.id))}</span>
+        </span>
+        <span class="settings-menu-arrow" aria-hidden="true">›</span>
+      `;
+      btn.addEventListener('click', () => openSettingsSheet(group.id));
+      holder.appendChild(btn);
+    });
+  }
+
+  // Move os cartões que já existiam para dentro de folhas (uma por assunto),
+  // guardadas escondidas. Abrir um botão leva a folha para o balão grande.
+  function setupSettingsSheets() {
+    if (settingsSheetsReady) return;
+    const view = document.getElementById('view-settings');
+    const holder = document.getElementById('settings-sheets-holder');
+    if (!view || !holder) return;
+
+    const cards = Array.from(view.querySelectorAll(':scope > .card'));
+    const byChildId = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.closest('.card') : null;
+    };
+    const medalsCard = byChildId('medals-grid');
+    const reviewCard = byChildId('select-review-enabled');
+    const notifCard = byChildId('select-notif-enabled');
+    const settingsCard = byChildId('select-accent');
+    const cloudCard = document.getElementById('cloud-sync-card');
+    const updateCard = byChildId('btn-force-update');
+    const backupCard = byChildId('btn-copy-code');
+    const dangerCard = byChildId('btn-reset-progress');
+
+    const sheets = {};
+    SETTINGS_GROUPS.forEach((group) => {
+      const sheet = document.createElement('div');
+      sheet.className = 'settings-sheet';
+      sheet.dataset.sheet = group.id;
+      holder.appendChild(sheet);
+      sheets[group.id] = sheet;
+    });
+
+    if (medalsCard) sheets.medals.appendChild(medalsCard);
+    if (reviewCard) sheets.review.appendChild(reviewCard);
+    if (notifCard) sheets.notif.appendChild(notifCard);
+
+    if (settingsCard) {
+      const itemOf = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.closest('.setting-item') : null;
+      };
+      const wrapInCard = (nodes) => {
+        const card = document.createElement('div');
+        card.className = 'card settings-card';
+        nodes.filter(Boolean).forEach((n) => card.appendChild(n));
+        return card;
+      };
+      const accentItem = itemOf('select-accent');
+      const accentCard = wrapInCard([accentItem]);
+      const exampleBtn = document.createElement('button');
+      exampleBtn.type = 'button';
+      exampleBtn.className = 'btn-secondary';
+      exampleBtn.style.width = '100%';
+      exampleBtn.style.marginTop = '10px';
+      exampleBtn.textContent = '🔊 Ouvir exemplo';
+      exampleBtn.addEventListener('click', () => {
+        window.AppSpeech.speak('Hello! This is how I sound. Nice to meet you!', { lang: state.accent || 'en-US' });
+      });
+      accentCard.appendChild(exampleBtn);
+      sheets.accent.appendChild(accentCard);
+
+      const voiceBox = settingsCard.querySelector('.voice-studio-box');
+      sheets.voices.appendChild(wrapInCard([itemOf('select-voice-gender'), itemOf('select-dialogue-audio'), voiceBox]));
+      sheets.goal.appendChild(wrapInCard([itemOf('select-goal')]));
+      sheets.speed.appendChild(wrapInCard([itemOf('select-rate'), itemOf('select-sfx')]));
+      settingsCard.remove();
+    }
+
+    [cloudCard, updateCard, backupCard, dangerCard].filter(Boolean)
+      .forEach((card) => sheets.account.appendChild(card));
+
+    // Botão Pronto no fim de cada balão.
+    Object.values(sheets).forEach((sheet) => {
+      const done = document.createElement('button');
+      done.type = 'button';
+      done.className = 'btn-green settings-sheet-done';
+      done.textContent = 'Pronto';
+      done.addEventListener('click', closeSettingsSheet);
+      sheet.appendChild(done);
+    });
+
+    const closeBtn = document.getElementById('btn-close-settings-sheet');
+    if (closeBtn) closeBtn.addEventListener('click', closeSettingsSheet);
+    settingsSheetsReady = true;
+    renderSettingsButtons();
+  }
+
+  function openSettingsSheet(id) {
+    setupSettingsSheets();
+    const modal = document.getElementById('settings-sheet-modal');
+    const body = document.getElementById('settings-sheet-body');
+    const holder = document.getElementById('settings-sheets-holder');
+    const group = SETTINGS_GROUPS.find((g) => g.id === id);
+    if (!modal || !body || !holder || !group) return;
+    // Devolve a folha aberta anterior ao esconderijo.
+    Array.from(body.children).forEach((child) => holder.appendChild(child));
+    const sheet = holder.querySelector(`[data-sheet="${id}"]`);
+    if (!sheet) return;
+    body.appendChild(sheet);
+    body.scrollTop = 0;
+    const title = document.getElementById('settings-sheet-title');
+    if (title) title.textContent = `${group.icon} ${group.title}`;
+    openSettingsSheetId = id;
+    renderSettings();
+    modal.classList.remove('hidden');
+  }
+
+  function closeSettingsSheet() {
+    const modal = document.getElementById('settings-sheet-modal');
+    const body = document.getElementById('settings-sheet-body');
+    const holder = document.getElementById('settings-sheets-holder');
+    if (body && holder) Array.from(body.children).forEach((child) => holder.appendChild(child));
+    if (modal) modal.classList.add('hidden');
+    openSettingsSheetId = null;
+    renderSettingsButtons();
   }
 
   function getDistractor(item) {
@@ -1187,6 +1916,8 @@
       }
     }
 
+    renderErrorNotebookBadges();
+    syncWeeklyChallenge();
     const goal = Number(state.dailyGoal) || 15;
     const mins = Math.min(state.todayMinutes, goal);
     document.getElementById('goal-label').textContent = `${state.todayMinutes} / ${goal} min`;
@@ -1236,6 +1967,8 @@
     renderDueReviewsBanner();
     renderHomeContinue();
     renderHomeNotifPrompt();
+    syncWeeklyChallenge();
+    renderErrorNotebookBadges();
     showView('dashboard');
     window.scrollTo(0, 0);
   }
@@ -2415,7 +3148,7 @@
   function renderStepDialogue(body, footer) {
     const turn = lesson.dialogueQueue[lesson.subIndex];
     const rawScene = lesson.scenario && lesson.scenario.scene ? lesson.scenario.scene.replace('/assets/scenes/', '/assets/') : '';
-    const sceneUrl = rawScene ? `${rawScene}?v=13.8` : '';
+    const sceneUrl = rawScene ? `${rawScene}?v=14.0` : '';
     const retryBadge = turn.isRetry
       ? `<div class="tag" style="background:rgba(239,68,68,0.18);color:#fca5a5;margin-bottom:8px;">🔁 Refazendo resposta do diálogo</div>`
       : '';
@@ -2631,15 +3364,18 @@
     }
 
     function advance() {
+      if (task.phrase) recordChallengePhrase();
       lesson.subIndex++;
       if (lesson.subIndex >= lesson.practiceQueue.length) {
         if (isCheckpoint === 'quick') finishQuickWorkout();
         else if (isCheckpoint === 'review') finishSpacedReview();
+        else if (isCheckpoint === 'errors') finishErrorReview();
         else if (isCheckpoint) finishCheckpoint();
         else finishLesson();
       } else {
         if (isCheckpoint === 'quick') renderQuickWorkoutStep();
         else if (isCheckpoint === 'review') renderSpacedReviewStep();
+        else if (isCheckpoint === 'errors') renderErrorReviewStep();
         else if (isCheckpoint) renderCheckpointStep();
         else renderLessonStep();
       }
@@ -2784,29 +3520,40 @@
           </div>
         </div>
         <p id="lp-hint-box" class="writing-hint-box hidden"></p>
+        <div id="lp-fill-area"></div>
         <input type="text" id="lp-write-input" class="writing-input" placeholder="Digite sua resposta em inglês..." autocomplete="off" />
       `;
 
       const input = document.getElementById('lp-write-input');
       const hintBox = document.getElementById('lp-hint-box');
-      setTimeout(() => input.focus(), 100);
+      // v14.0: frase média/grande vira pedacinhos; pequena mantém o campo único.
+      const fill = buildFillWriting(
+        document.getElementById('lp-fill-area'),
+        phrase.en,
+        (lesson.scenario && lesson.scenario.level) || phrase.level || lesson.levelNum || currentLevel,
+        () => checkWritten()
+      );
+      if (fill) input.classList.add('hidden');
+      setTimeout(() => { if (fill) fill.focusFirst(); else input.focus(); }, 100);
 
       document.getElementById('btn-lp-audio').addEventListener('click', () => window.AppSpeech.speak(phrase.en));
       document.getElementById('btn-lp-hint').addEventListener('click', () => {
-        hintBox.textContent = 'Dica: ' + makeHint(phrase.en);
+        hintBox.textContent = fill ? fill.hintText() : 'Dica: ' + makeHint(phrase.en);
         hintBox.classList.remove('hidden');
       });
 
       footer.innerHTML = `<button class="btn-primary" style="width:100%" id="btn-lp-verify">Verificar escrita</button>`;
 
       function checkWritten() {
-        const typed = normalizeText(input.value);
+        const answer = fill ? fill.getValue() : input.value;
+        const typed = normalizeText(answer);
         const expected = normalizeText(phrase.en);
-        const sim = window.AppSpeech.similarity(phrase.en, input.value);
-        const ok = typed === expected || sim >= 85;
+        const sim = window.AppSpeech.similarity(phrase.en, answer);
+        const ok = fill ? fill.check() : (typed === expected || sim >= 85);
         lesson.totalChecks++;
         if (ok) {
           sfxCoin();
+          noteNotebookResult(phrase, true);
         } else {
           sfxError();
           lesson.errors++;
@@ -2814,6 +3561,7 @@
         }
         window.AppSpeech.speak(phrase.en);
         input.disabled = true;
+        if (fill) fill.setDisabled(true);
 
         footer.innerHTML = `
           <div class="feedback-banner ${ok ? 'ok' : 'err'}">
@@ -2911,6 +3659,8 @@
           if (bestScore < 60) {
             lesson.errors++;
             requeueTask();
+          } else {
+            noteNotebookResult(phrase, true);
           }
         }
         advance();
@@ -2983,6 +3733,7 @@
         lesson.totalChecks++;
         if (ok) {
           sfxCoin();
+          noteNotebookResult(phrase, true);
         } else {
           sfxError();
           lesson.errors++;
@@ -3039,6 +3790,7 @@
         if (c.correct) {
           btn.classList.add('correct');
           sfxCoin();
+          noteNotebookResult(phrase, true);
         } else {
           btn.classList.add('wrong');
           sfxError();
@@ -3069,6 +3821,7 @@
     if (gained > 0) window.AppStorage.addWeeklyStars(state, gained);
     window.AppStorage.scheduleScenarioReview(state, currentScenario.id);
     state = window.AppStorage.recordStudy(state, 2);
+    recordChallengeScenario(currentScenario.id);
     notifyStreakBonusIfAny();
     checkNewGuideUnlocks(prevTotalStars);
     updateGuidesNavBadge();
@@ -3179,7 +3932,7 @@
     document.getElementById('btn-write-audio').addEventListener('click', () => window.AppSpeech.speak(allPhrases[writeIndex].en));
     document.getElementById('btn-write-hint').addEventListener('click', () => {
       const box = document.getElementById('write-hint-text');
-      box.textContent = 'Dica: ' + makeHint(allPhrases[writeIndex].en);
+      box.textContent = quickFill ? quickFill.hintText() : 'Dica: ' + makeHint(allPhrases[writeIndex].en);
       box.classList.remove('hidden');
     });
     document.getElementById('btn-write-next').addEventListener('click', () => {
@@ -3191,11 +3944,19 @@
       const p = allPhrases[writeIndex];
       const input = document.getElementById('write-input');
       const fb = document.getElementById('write-feedback');
-      const typed = normalizeText(input.value);
+      const answer = quickFill ? quickFill.getValue() : input.value;
+      const typed = normalizeText(answer);
       const expected = normalizeText(p.en);
-      const sim = window.AppSpeech.similarity(p.en, input.value);
-      const ok = typed === expected || sim >= 85;
-      if (ok) sfxCoin(); else sfxError();
+      const sim = window.AppSpeech.similarity(p.en, answer);
+      const ok = quickFill ? quickFill.check() : (typed === expected || sim >= 85);
+      if (ok) {
+        sfxCoin();
+        noteNotebookResult(p, true);
+      } else {
+        sfxError();
+        window.AppStorage.recordErrorPhrase(state, p, { category: p.category, level: p.level });
+        renderErrorNotebookBadges();
+      }
       window.AppSpeech.speak(p.en);
       fb.classList.remove('hidden');
       fb.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
@@ -3215,21 +3976,38 @@
 
   function renderErrorsList() {
     const container = document.getElementById('errors-list');
+    if (!container) return;
     container.innerHTML = '';
     const errs = state.frequentErrors || [];
+    const summary = document.getElementById('errors-summary');
+    const reviewBtn = document.getElementById('btn-errors-review');
+    if (summary) {
+      summary.textContent = errs.length === 0
+        ? 'Nenhum erro guardado ainda! 🎉 Continue estudando.'
+        : `${errs.length} ${errs.length === 1 ? 'frase' : 'frases'} para revisar. Acerte 3 vezes seguidas e a frase sai do caderno.`;
+    }
+    if (reviewBtn) {
+      reviewBtn.disabled = errs.length === 0;
+      reviewBtn.textContent = errs.length === 0 ? '🎯 Caderno vazio' : `🎯 Revisar agora (${errs.length})`;
+    }
+    renderErrorNotebookBadges();
     if (!errs.length) {
-      container.innerHTML = `<p class="muted" style="text-align:center;padding:20px;">Nenhum erro registrado ainda! 🎉 Continue estudando.</p>`;
+      container.innerHTML = `<p class="muted" style="text-align:center;padding:20px;">Quando você errar uma frase nos treinos, ela aparece aqui automaticamente.</p>`;
       return;
     }
     errs.forEach((p) => {
+      const count = Math.max(1, Number(p.count) || 1);
+      const streak = Math.max(0, Number(p.correctStreak) || 0);
       const item = document.createElement('div');
       item.className = 'phrase-item';
       item.innerHTML = `
         <div class="phrase-top">
           <div>
-            <span class="tag" style="margin-bottom:4px;">${p.category} • Nível ${p.level}</span>
-            <div class="phrase-en">${p.en}</div>
-            <div class="phrase-pt">${p.pt}</div>
+            <span class="tag" style="margin-bottom:4px;">${escapeHtml(p.category || 'Revisão')} • Nível ${p.level || 1}</span>
+            <span class="error-count-pill">errou ${count} ${count === 1 ? 'vez' : 'vezes'}</span>
+            ${streak > 0 ? `<span class="error-streak-pill">✅ ${streak}/3 acertos</span>` : ''}
+            <div class="phrase-en">${escapeHtml(p.en)}</div>
+            <div class="phrase-pt">${escapeHtml(p.pt || '')}</div>
           </div>
           <div class="phrase-actions">
             <button class="icon-btn btn-say" title="Ouvir">🔊</button>
@@ -3241,7 +4019,7 @@
       item.querySelector('.btn-done').addEventListener('click', () => {
         window.AppStorage.removeErrorPhrase(state, p.en);
         renderErrorsList();
-        showToast('✅ Removida da lista de erros!');
+        showToast('✅ Removida do caderno de erros!');
       });
       container.appendChild(item);
     });
@@ -3257,12 +4035,26 @@
     document.getElementById('speech-result').classList.add('hidden');
   }
 
+  let quickFill = null;
+
   function loadQuickWriting() {
     if (!allPhrases.length) return;
     const p = allPhrases[writeIndex % allPhrases.length];
     document.getElementById('write-category').textContent = `Nível ${p.level} • ${p.category}`;
     document.getElementById('write-pt').textContent = p.pt;
-    document.getElementById('write-input').value = '';
+    const input = document.getElementById('write-input');
+    input.value = '';
+    // v14.0: frase média/grande vira pedacinhos; pequena mantém o campo único.
+    quickFill = buildFillWriting(
+      document.getElementById('write-fill-area'),
+      p.en,
+      p.level || currentLevel,
+      () => {
+        const checkBtn = document.getElementById('btn-write-check');
+        if (checkBtn) checkBtn.click();
+      }
+    );
+    input.classList.toggle('hidden', Boolean(quickFill));
     document.getElementById('write-hint-text').classList.add('hidden');
     document.getElementById('write-feedback').classList.add('hidden');
   }
@@ -3283,7 +4075,14 @@
       btn.textContent = c.pt;
       btn.addEventListener('click', () => {
         const ok = c.en === quickListenAnswer.en;
-        if (ok) sfxCoin(); else sfxError();
+        if (ok) {
+          sfxCoin();
+          noteNotebookResult(quickListenAnswer, true);
+        } else {
+          sfxError();
+          window.AppStorage.recordErrorPhrase(state, quickListenAnswer, { category: quickListenAnswer.category, level: quickListenAnswer.level });
+          renderErrorNotebookBadges();
+        }
         btn.classList.add(ok ? 'correct' : 'wrong');
         fb.classList.remove('hidden');
         fb.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
@@ -3636,6 +4435,9 @@
     });
   }
 
+  // v14.0 Guias Forma A: cada seção vira um botão grande; ao tocar, abre
+  // só aquela parte num balão grande com rolagem própria. Sem frase de
+  // ajuda embaixo dos botões — só os botões mesmo.
   function openGuideModal(guide) {
     const modal = document.getElementById('guide-modal');
     const titleEl = document.getElementById('guide-modal-title');
@@ -3645,22 +4447,69 @@
 
     if (titleEl) titleEl.textContent = `${guide.icon} ${guide.title}`;
     if (codeEl) codeEl.textContent = guide.code;
-    body.innerHTML = '';
 
     if (guide.type === 'progress_map') {
+      body.innerHTML = '';
       renderGuideProgressMap(body);
+      body.scrollTop = 0;
       modal.classList.remove('hidden');
       return;
     }
 
-    if (guide.intro) {
-      const intro = document.createElement('div');
-      intro.className = 'guide-intro-box';
-      intro.textContent = guide.intro;
-      body.appendChild(intro);
+    const sections = guide.sections || [];
+    const hasTips = Boolean(guide.tips && Array.isArray(guide.tips.bullets) && guide.tips.bullets.length);
+
+    function renderSectionButtons() {
+      body.innerHTML = '';
+      if (guide.intro) {
+        const intro = document.createElement('div');
+        intro.className = 'guide-intro-box';
+        intro.textContent = guide.intro;
+        body.appendChild(intro);
+      }
+      const list = document.createElement('div');
+      list.className = 'guide-section-buttons';
+      sections.forEach((sec, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'guide-section-btn';
+        btn.innerHTML = `
+          <span class="guide-section-btn-title">${escapeHtml(sec.title)}</span>
+          <span class="guide-open-arrow" aria-hidden="true">›</span>
+        `;
+        btn.addEventListener('click', () => renderGuideSection(sec));
+        list.appendChild(btn);
+      });
+      if (hasTips) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'guide-section-btn guide-section-btn-tips';
+        btn.innerHTML = `
+          <span class="guide-section-btn-title">⚠️ ${escapeHtml(guide.tips.title || 'Atenção')}</span>
+          <span class="guide-open-arrow" aria-hidden="true">›</span>
+        `;
+        btn.addEventListener('click', () => renderGuideTips());
+        list.appendChild(btn);
+      }
+      body.appendChild(list);
+      body.scrollTop = 0;
     }
 
-    (guide.sections || []).forEach((sec) => {
+    function backButton() {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'btn-back-dashboard guide-back-btn';
+      back.textContent = '← Voltar às partes do guia';
+      back.addEventListener('click', () => {
+        window.AppSpeech.stop();
+        renderSectionButtons();
+      });
+      return back;
+    }
+
+    function renderGuideSection(sec) {
+      body.innerHTML = '';
+      body.appendChild(backButton());
       const h = document.createElement('h3');
       h.className = 'guide-sec-title';
       h.textContent = sec.title;
@@ -3673,11 +4522,12 @@
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'guide-num-item';
-          item.innerHTML = `<span><strong>${r[0]}</strong> • ${r[1]}</span><span>🔊</span>`;
+          item.innerHTML = `<span><strong>${escapeHtml(r[0])}</strong> • ${escapeHtml(r[1])}</span><span>🔊</span>`;
           item.addEventListener('click', () => window.AppSpeech.speak(r[1]));
           grid.appendChild(item);
         });
         body.appendChild(grid);
+        body.scrollTop = 0;
         return;
       }
 
@@ -3733,9 +4583,12 @@
       tbl.appendChild(tbody);
       wrap.appendChild(tbl);
       body.appendChild(wrap);
-    });
+      body.scrollTop = 0;
+    }
 
-    if (guide.tips && Array.isArray(guide.tips.bullets) && guide.tips.bullets.length) {
+    function renderGuideTips() {
+      body.innerHTML = '';
+      body.appendChild(backButton());
       const box = document.createElement('div');
       box.className = 'guide-tips-box';
       const title = document.createElement('strong');
@@ -3749,8 +4602,10 @@
       });
       box.appendChild(ul);
       body.appendChild(box);
+      body.scrollTop = 0;
     }
 
+    renderSectionButtons();
     modal.classList.remove('hidden');
   }
 
@@ -3907,7 +4762,7 @@
     }
   }
 
-  // v13.7: ao abrir o app, o balão sai do troféu, mostra o ranking por 2s e fecha sozinho.
+  // v13.7: ao abrir o app, o balão sai do troféu, mostra o ranking por 3s e fecha sozinho.
   function scheduleRankingPeek() {
     if (rankingPeekDone) return;
     setTimeout(() => {
@@ -4838,6 +5693,7 @@
     renderMedals();
     renderCloudPanel();
     renderDevPanel();
+    if (settingsSheetsReady) renderSettingsButtons();
   }
 
   document.addEventListener('DOMContentLoaded', init);
