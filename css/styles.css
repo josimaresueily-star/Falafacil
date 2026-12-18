@@ -3249,3 +3249,395 @@ select {
   font-size: 1.35rem;
   font-weight: 800;
 }
+
+/* ==================== v14.0: CINCO MELHORIAS ====================
+   1) Guias Forma A  2) Escrita com pedacinhos  3) Tela inicial enxuta
+   + caderno de erros  4) Ajustes com botões  5) Desafio da semana */
+
+/* --- Tela inicial enxuta (cartão do Olá mantido como estava) --- */
+.home-dashboard { gap: 10px; }
+.home-card { padding: 13px 14px; border-radius: 18px; }
+.home-card-tag { margin-bottom: 6px; padding: 3px 10px; }
+.home-card-title { font-size: 1.12rem; }
+.home-card-sub { margin: 3px 0 0; font-size: 0.82rem; }
+.home-card-btn { padding: 9px 16px; font-size: 0.9rem; }
+
+.home-card-training {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-training-text { flex: 1; min-width: 0; }
+.home-card-training .home-card-btn { flex: 0 0 auto; }
+
+.home-phrase-en { font-size: 1.16rem; margin-bottom: 8px; }
+.home-phrase-translation { padding: 7px 11px; margin-bottom: 9px; font-size: 0.82rem; }
+.home-phrase-status:empty { display: none; }
+.home-phrase-status { margin-top: 7px; min-height: 0; }
+.home-pronunciation { margin-top: 8px; }
+
+.home-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.home-duo .home-card { height: 100%; }
+.home-card-review {
+  display: block;
+  position: relative;
+  background: #f8fafc;
+  color: #0f172a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.home-card-errors {
+  display: block;
+  position: relative;
+  background: #f8fafc;
+  color: #0f172a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.home-card-errors:active { transform: scale(0.99); }
+.home-card-errors .home-card-title,
+.home-card-errors .home-card-sub { display: block; }
+.home-duo-icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  margin-bottom: 7px;
+}
+.home-duo-icon-clock { background: #ffedd5; }
+.home-duo-icon-book { background: #fee2e2; }
+.home-duo .home-review-count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 34px;
+  height: 34px;
+  font-size: 0.98rem;
+}
+.home-errors-count { background: #ea580c; }
+.home-duo .home-card-title-dark { font-size: 0.98rem; }
+.home-duo .home-card-sub-dark {
+  margin: 3px 0 9px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.home-duo .home-card-btn-orange { padding: 7px 14px; font-size: 0.82rem; }
+
+.home-card-continue { padding: 11px 14px; gap: 11px; }
+.home-continue-level { padding: 10px 11px; }
+.home-continue-main { gap: 3px; }
+.home-continue-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.home-continue-title { font-size: 0.92rem; }
+.home-scenarios-btn { padding: 11px 14px; font-size: 0.92rem; border-radius: 14px; }
+
+/* Menu inferior um pouco mais baixo, mesmos 5 botões */
+.bottom-nav { padding: 6px 6px 9px; }
+.nav-btn { gap: 2px; font-size: 0.7rem; }
+.nav-icon { font-size: 1.18rem; }
+.main-content { padding: 12px 14px 82px; }
+
+/* Telas mais baixas: aperta o respiro para caber sem rolar */
+@media (max-height: 760px) {
+  .home-dashboard { gap: 8px; }
+  .home-dash-head { padding: 10px 12px; }
+  .home-dash-parrot { width: 48px; height: 48px; }
+  .home-card { padding: 11px 13px; }
+  .home-phrase-en { font-size: 1.05rem; }
+  .top-bar { padding: 10px 14px; }
+  .badge-progress { width: 38px; height: 38px; }
+}
+
+/* --- Desafio da semana: cartão fino + balão --- */
+.home-challenge-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: #fffbeb;
+  color: #0f172a;
+  border: 1.5px solid #facc15;
+  border-radius: 16px;
+  padding: 10px 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+.home-challenge-card:active { transform: scale(0.99); }
+.home-challenge-icon { font-size: 1.5rem; flex: 0 0 auto; }
+.home-challenge-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.home-challenge-top { display: flex; align-items: center; gap: 7px; }
+.home-challenge-tag {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  color: #7c3aed;
+}
+.home-challenge-new {
+  background: #facc15;
+  color: #713f12;
+  border-radius: 99px;
+  padding: 1px 7px;
+  font-size: 0.62rem;
+  font-weight: 900;
+}
+.home-challenge-title { font-size: 0.98rem; font-weight: 900; }
+.home-challenge-track {
+  display: block;
+  height: 6px;
+  background: #e7e5e4;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+.home-challenge-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #7c3aed, #2563eb);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+.home-challenge-pts {
+  flex: 0 0 auto;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 99px;
+  padding: 4px 9px;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.home-challenge-arrow { color: #94a3b8; font-weight: 900; }
+
+.challenge-hero {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  border-radius: 18px;
+  padding: 16px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+.challenge-hero-tag { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; color: #fde68a; }
+.challenge-hero strong { font-size: 1.18rem; }
+.challenge-hero span:last-child { font-size: 0.82rem; color: rgba(255,255,255,0.85); font-weight: 600; }
+.challenge-goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+.challenge-goal.done { border-color: rgba(34, 197, 94, 0.55); }
+.challenge-goal-icon { font-size: 1.4rem; flex: 0 0 auto; }
+.challenge-goal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.challenge-goal-sub { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+.challenge-goal-track {
+  display: block; height: 7px; background: var(--surface-2);
+  border-radius: 99px; overflow: hidden; margin-top: 4px;
+}
+.challenge-goal-fill {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, #22c55e, #3b82f6);
+  border-radius: 99px; transition: width 0.35s ease;
+}
+.challenge-goal-side { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 0 0 auto; }
+.challenge-goal-check { font-size: 1.15rem; }
+.challenge-goal-stars {
+  background: rgba(250, 204, 21, 0.16); color: var(--yellow);
+  border-radius: 99px; padding: 2px 8px; font-size: 0.72rem; font-weight: 900;
+}
+.challenge-reward {
+  background: rgba(250, 204, 21, 0.1);
+  border: 1.5px solid rgba(250, 204, 21, 0.4);
+  border-radius: 16px;
+  padding: 13px 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+/* --- Escrita com pedacinhos --- */
+.fill-writing {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 14px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 2.1;
+  text-align: left;
+  margin-bottom: 4px;
+}
+.fill-written { color: var(--text); }
+.fill-blank {
+  background: rgba(250, 204, 21, 0.12);
+  border: none;
+  border-bottom: 2.5px solid var(--yellow);
+  border-radius: 6px 6px 0 0;
+  color: #fde68a;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  padding: 1px 2px;
+  min-width: 3ch;
+  outline: none;
+}
+.fill-blank:focus { background: rgba(250, 204, 21, 0.24); }
+.fill-blank.fill-ok { border-bottom-color: var(--green); color: #86efac; background: rgba(34,197,94,0.14); }
+.fill-blank.fill-wrong { border-bottom-color: var(--red); color: #fca5a5; background: rgba(239,68,68,0.14); }
+.fill-blank:disabled { opacity: 0.85; }
+
+/* --- Caderno de erros --- */
+.practice-errors-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--surface);
+  border: 1.5px solid rgba(234, 88, 12, 0.5);
+  border-radius: 16px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+.practice-errors-banner:active { transform: scale(0.99); }
+.practice-errors-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.practice-errors-main strong { font-size: 0.96rem; }
+.practice-errors-main span { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.practice-errors-banner .home-review-count {
+  min-width: 34px; height: 34px; font-size: 0.98rem; flex: 0 0 auto;
+}
+.error-count-pill {
+  display: inline-block;
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+.error-streak-pill {
+  display: inline-block;
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+#btn-errors-review:disabled { opacity: 0.55; }
+
+/* --- Guias Forma A: botões das partes --- */
+.guide-section-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+.guide-section-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 17px 16px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.guide-section-btn:active { transform: scale(0.99); border-color: rgba(59,130,246,0.55); }
+.guide-section-btn-tips {
+  background: rgba(250, 204, 21, 0.09);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde68a;
+}
+.guide-back-btn { align-self: flex-start; margin-bottom: 10px; }
+
+/* --- Ajustes com botões e balão --- */
+.settings-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.settings-duo-card { margin-bottom: 0 !important; padding: 13px; }
+.settings-duo-card strong { font-size: 0.9rem; }
+.settings-duo-card .muted { font-size: 0.74rem; }
+.settings-duo-card select { max-width: 100%; margin-top: 8px; }
+.settings-duo-card .btn-secondary { padding: 9px 8px; font-size: 0.82rem; }
+.settings-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.settings-menu-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-menu-btn:active { transform: scale(0.99); border-color: rgba(59,130,246,0.55); }
+.settings-menu-icon { font-size: 1.35rem; flex: 0 0 auto; }
+.settings-menu-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.settings-menu-main strong { font-size: 0.96rem; }
+.settings-menu-status { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.settings-menu-arrow { color: var(--muted); font-weight: 900; }
+.settings-sheet .card { margin-bottom: 12px; }
+.settings-sheet-done { width: 100%; margin: 2px 0 18px; }
+.settings-duo-card > div:first-child {
+  flex-direction: column;
+  align-items: flex-start !important;
+}
+.settings-duo-card .shield-card-top { flex-direction: column; align-items: flex-start; gap: 6px; }
+.stats-summary { padding: 13px; margin-bottom: 12px; }
