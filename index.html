@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/styles.css?v=13.8" />
+  <link rel="stylesheet" href="/css/styles.css?v=14.0" />
 </head>
 <body>
   <div id="app">
@@ -100,13 +100,29 @@
               </div>
             </div>
 
+            <!-- v14.0: Desafio da semana (cartão fino, balão ao tocar) -->
+            <button type="button" class="home-challenge-card" id="btn-home-challenge" aria-haspopup="dialog">
+              <span class="home-challenge-icon" aria-hidden="true">🧭</span>
+              <span class="home-challenge-main">
+                <span class="home-challenge-top">
+                  <span class="home-challenge-tag">DESAFIO DA SEMANA</span>
+                  <span class="home-challenge-new">NOVO</span>
+                </span>
+                <span class="home-challenge-title" id="home-challenge-title">Carregando o desafio…</span>
+                <span class="home-challenge-track"><span class="home-challenge-fill" id="home-challenge-fill"></span></span>
+              </span>
+              <span class="home-challenge-pts" id="home-challenge-pts">+15 ⭐</span>
+              <span class="home-challenge-arrow" aria-hidden="true">›</span>
+            </button>
+
             <!-- 1) Treino de 5 minutos -->
             <div class="home-card home-card-training">
-              <span class="home-card-tag home-card-tag-green">TREINO DO DIA</span>
-              <span class="home-card-badge" aria-hidden="true">5 min</span>
-              <h2 class="home-card-title">Treino de 5 minutos</h2>
-              <p class="home-card-sub">Ouvir • Falar • Escrever • Montar frases</p>
-              <button type="button" class="home-card-btn home-card-btn-light" id="btn-quick-workout">▶ Começar agora</button>
+              <div class="home-training-text">
+                <span class="home-card-tag home-card-tag-green">TREINO DO DIA • 5 min</span>
+                <h2 class="home-card-title">Treino de 5 minutos</h2>
+                <p class="home-card-sub">Ouvir • Falar • Escrever • Montar frases</p>
+              </div>
+              <button type="button" class="home-card-btn home-card-btn-light" id="btn-quick-workout">▶ Começar</button>
             </div>
 
             <!-- 2) Frase do dia + 3) ouvir antes de ver + 4) pronúncia por palavra -->
@@ -125,22 +141,28 @@
               <p id="daily-phrase-status" class="home-phrase-status" aria-live="polite"></p>
             </div>
 
-            <!-- 5) Revisão vencendo hoje -->
-            <div class="home-card home-card-review">
-              <span class="home-review-clock" aria-hidden="true">🕐</span>
-              <div class="home-review-text">
-                <h2 class="home-card-title home-card-title-dark">Revisão vencendo hoje</h2>
+            <!-- 5) Revisão de hoje + v14.0 Caderno de erros, lado a lado -->
+            <div class="home-duo">
+              <div class="home-card home-card-review">
+                <span class="home-duo-icon home-duo-icon-clock" aria-hidden="true">🕐</span>
+                <span class="home-review-count" id="home-review-count" aria-label="Revisões para hoje">0</span>
+                <h2 class="home-card-title home-card-title-dark">Revisão de hoje</h2>
                 <p class="home-card-sub home-card-sub-dark" id="home-review-sub">Verificando suas revisões…</p>
                 <button type="button" class="home-card-btn home-card-btn-orange" id="btn-due-reviews">Revisar agora</button>
               </div>
-              <span class="home-review-count" id="home-review-count" aria-label="Revisões para hoje">0</span>
+              <button type="button" class="home-card home-card-errors" id="btn-home-errors">
+                <span class="home-duo-icon home-duo-icon-book" aria-hidden="true">📕</span>
+                <span class="home-review-count home-errors-count" id="home-errors-count" aria-label="Frases no caderno de erros">0</span>
+                <span class="home-card-title home-card-title-dark">Caderno de erros</span>
+                <span class="home-card-sub home-card-sub-dark" id="home-errors-sub">Nenhuma frase guardada 🎉</span>
+              </button>
             </div>
 
             <!-- Continue de onde parou (leva para a tela atual do cenário) -->
-            <h2 class="home-continue-heading">Continue de onde parou</h2>
             <button type="button" class="home-card home-card-continue" id="btn-home-continue">
               <span class="home-continue-level" id="home-continue-level">N1</span>
               <span class="home-continue-main">
+                <span class="home-continue-label">Continue de onde parou</span>
                 <span class="home-continue-title" id="home-continue-title">Carregando seu progresso…</span>
                 <span class="home-continue-track"><span class="home-continue-fill" id="home-continue-fill"></span></span>
               </span>
@@ -185,6 +207,15 @@
       <!-- TAB 2: PRÁTICA (FALA, OUVIDO, ESCRITA, MEUS ERROS) -->
       <section id="view-practice" class="view">
         <h1 class="page-title">Prática Rápida</h1>
+        <!-- v14.0: Caderno de erros no topo da aba Prática -->
+        <button type="button" class="practice-errors-banner" id="btn-practice-errors">
+          <span aria-hidden="true">📕</span>
+          <span class="practice-errors-main">
+            <strong>Caderno de erros</strong>
+            <span id="practice-errors-sub">Frases que você errou, para revisar até dominar</span>
+          </span>
+          <span class="home-review-count home-errors-count" id="practice-errors-count">0</span>
+        </button>
         <div class="practice-mode-switch" style="grid-template-columns: repeat(4, 1fr);">
           <button class="mode-btn active" data-mode="shadowing">🎙️ Fala</button>
           <button class="mode-btn" data-mode="listening">🎧 Ouvido</button>
@@ -247,6 +278,7 @@
               <button class="btn-circle" id="btn-write-hint">💡 Dica</button>
             </div>
             <p id="write-hint-text" class="writing-hint-box hidden"></p>
+            <div id="write-fill-area"></div>
             <input type="text" id="write-input" class="writing-input" placeholder="Digite sua resposta em inglês..." autocomplete="off" />
             <div class="shadow-nav" style="margin-top:12px;">
               <button class="btn-secondary" id="btn-write-next">Pular →</button>
@@ -259,8 +291,9 @@
         <!-- Frequent Errors Review Panel -->
         <div id="panel-errors" class="practice-panel">
           <div class="card">
-            <h3 style="margin-bottom:6px;">🎯 Meus Erros Frequentes</h3>
-            <p class="muted" style="margin-bottom:14px;">Frases que você errou nas lições ficam salvas aqui para revisão focada.</p>
+            <h3 style="margin-bottom:6px;">📕 Caderno de Erros</h3>
+            <p class="muted" id="errors-summary" style="margin-bottom:12px;">Frases que você errou nos treinos ficam guardadas aqui. Acerte 3 vezes seguidas e a frase sai do caderno.</p>
+            <button type="button" class="btn-primary" id="btn-errors-review" style="width:100%;margin-bottom:14px;">🎯 Revisar agora</button>
             <div id="errors-list" class="phrase-list"></div>
           </div>
         </div>
@@ -360,8 +393,10 @@
           </div>
         </div>
 
+        <!-- v14.0: Ranking e Escudo compactos lado a lado; o resto vira botões com balão -->
+        <div class="settings-duo">
         <!-- Ranking Semanal (Ativado por padrão — clique em Desativar se quiser ficar oculto) -->
-        <div class="card">
+        <div class="card settings-duo-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
             <div>
               <strong style="display:block;">🏅 Ranking Semanal</strong>
@@ -377,7 +412,7 @@
         </div>
 
         <!-- Escudo de Ofensiva & Estrelas Bônus -->
-        <div class="card streak-shield-card">
+        <div class="card streak-shield-card settings-duo-card">
           <div class="shield-card-top">
             <div>
               <strong style="display:block;">🛡️ Escudo de Ofensiva & Bônus</strong>
@@ -402,6 +437,11 @@
             <p class="muted" style="margin-top:6px;font-size:0.74rem;">Estrelas por ofensiva: 3d (+1⭐) • 7d (+2⭐) • 14d (+3⭐) • 21d (+3⭐) • 30d (+5⭐)</p>
           </div>
         </div>
+
+        </div>
+
+        <div id="settings-buttons" class="settings-buttons"></div>
+        <div id="settings-sheets-holder" class="hidden"></div>
 
         <!-- Medalhas por Nível & Cartão Compartilhável -->
         <div class="card">
@@ -664,7 +704,7 @@
           <p id="dev-msg" class="muted" style="margin-top:8px;"></p>
         </div>
 
-        <p id="app-version-trigger" class="version-footer">FalaFácil v13.8</p>
+        <p id="app-version-trigger" class="version-footer">FalaFácil v14.0</p>
       </section>
     </main>
 
@@ -748,6 +788,26 @@
   </div>
 
   <!-- MODAL: LEITOR DE GUIA / APÊNDICE -->
+  <!-- v14.0: Balão do Desafio da Semana -->
+  <div id="challenge-modal" class="modal overlay-modal hidden" role="dialog" aria-modal="true" aria-label="Desafio da semana">
+    <div class="lesson-header">
+      <button class="btn-close-lesson" id="btn-close-challenge" title="Fechar">✕</button>
+      <strong style="flex:1;text-align:center;font-size:0.95rem;">🧭 Desafio da semana</strong>
+      <span class="step-badge" id="challenge-modal-badge">Novo tema toda segunda</span>
+    </div>
+    <div class="lesson-body" id="challenge-modal-body"></div>
+  </div>
+
+  <!-- v14.0: Balão grande de cada assunto dos Ajustes -->
+  <div id="settings-sheet-modal" class="modal overlay-modal hidden" role="dialog" aria-modal="true" aria-label="Ajuste">
+    <div class="lesson-header">
+      <button class="btn-close-lesson" id="btn-close-settings-sheet" title="Fechar">✕</button>
+      <strong id="settings-sheet-title" style="flex:1;text-align:center;font-size:0.95rem;">Ajustes</strong>
+      <span class="step-badge"></span>
+    </div>
+    <div class="lesson-body" id="settings-sheet-body"></div>
+  </div>
+
   <div id="guide-modal" class="modal overlay-modal hidden" role="dialog" aria-modal="true">
     <div class="lesson-header">
       <button class="btn-close-lesson" id="btn-close-guide" title="Fechar guia">✕</button>
@@ -757,14 +817,14 @@
     <div class="lesson-body" id="guide-modal-body"></div>
   </div>
 
-  <script src="/js/levels-meta.js?v=13.8"></script>
-  <script src="/js/guides-data.js?v=13.8"></script>
-  <script src="/js/supabase-config.js?v=13.8"></script>
-  <script src="/js/cloud.js?v=13.8"></script>
-  <script src="/js/storage.js?v=13.8"></script>
-  <script src="/js/sfx.js?v=13.8"></script>
-  <script src="/js/speech.js?v=13.8"></script>
-  <script src="/js/app.js?v=13.8"></script>
+  <script src="/js/levels-meta.js?v=14.0"></script>
+  <script src="/js/guides-data.js?v=14.0"></script>
+  <script src="/js/supabase-config.js?v=14.0"></script>
+  <script src="/js/cloud.js?v=14.0"></script>
+  <script src="/js/storage.js?v=14.0"></script>
+  <script src="/js/sfx.js?v=14.0"></script>
+  <script src="/js/speech.js?v=14.0"></script>
+  <script src="/js/app.js?v=14.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
