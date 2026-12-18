@@ -3250,7 +3250,7 @@ select {
   font-weight: 800;
 }
 
-/* ==================== v14.0: CINCO MELHORIAS ====================
+/* ==================== v14.2: CINCO MELHORIAS ====================
    1) Guias Forma A  2) Escrita com pedacinhos  3) Tela inicial enxuta
    + caderno de erros  4) Ajustes com botões  5) Desafio da semana */
 
@@ -3489,15 +3489,17 @@ select {
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: 16px;
-  padding: 16px 14px;
+  padding: 15px 14px;
   font-size: 1.08rem;
   font-weight: 700;
-  line-height: 2.1;
+  line-height: 1.95;
   text-align: left;
   margin-bottom: 4px;
 }
 .fill-written { color: var(--text); }
 .fill-blank {
+  box-sizing: border-box;
+  height: 2rem;
   background: rgba(250, 204, 21, 0.12);
   border: none;
   border-bottom: 2.5px solid var(--yellow);
@@ -3505,10 +3507,12 @@ select {
   color: #fde68a;
   font: inherit;
   font-weight: 800;
+  line-height: 1.2;
   text-align: center;
-  padding: 1px 2px;
+  padding: 0 2px;
   min-width: 3ch;
   outline: none;
+  vertical-align: baseline;
 }
 .fill-blank:focus { background: rgba(250, 204, 21, 0.24); }
 .fill-blank.fill-ok { border-bottom-color: var(--green); color: #86efac; background: rgba(34,197,94,0.14); }
@@ -3596,17 +3600,64 @@ select {
 .guide-back-btn { align-self: flex-start; margin-bottom: 10px; }
 
 /* --- Ajustes com botões e balão --- */
+/* v14.2: dois cartões baixinhos, fiéis à prévia aprovada. */
 .settings-duo {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin-bottom: 12px;
 }
-.settings-duo-card { margin-bottom: 0 !important; padding: 13px; }
-.settings-duo-card strong { font-size: 0.9rem; }
-.settings-duo-card .muted { font-size: 0.74rem; }
-.settings-duo-card select { max-width: 100%; margin-top: 8px; }
-.settings-duo-card .btn-secondary { padding: 9px 8px; font-size: 0.82rem; }
+.settings-duo-compact {
+  min-width: 0;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  border-radius: 16px;
+  background: #f8fafc;
+  color: #111827;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(0,0,0,0.16);
+}
+.settings-duo-compact:active { transform: scale(0.99); border-color: rgba(59,130,246,0.65); }
+.settings-duo-compact-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.settings-duo-compact-top strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-duo-compact-icon { flex: 0 0 auto; font-size: 1.08rem; line-height: 1; }
+.settings-duo-compact .settings-menu-arrow { flex: 0 0 auto; color: #64748b; font-size: 1.15rem; line-height: 1; }
+.settings-duo-compact-status {
+  color: #07875f;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-duo-compact-status.is-off { color: #64748b; }
+@media (max-width: 380px) {
+  .settings-duo { gap: 8px; }
+  .settings-duo-compact { min-height: 70px; padding: 10px; }
+  .settings-duo-compact-top strong { font-size: 0.82rem; }
+  .settings-duo-compact-status { font-size: 0.75rem; }
+}
 .settings-buttons {
   display: flex;
   flex-direction: column;
@@ -3634,10 +3685,52 @@ select {
 .settings-menu-status { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .settings-menu-arrow { color: var(--muted); font-weight: 900; }
 .settings-sheet .card { margin-bottom: 12px; }
+#ranking-modal { z-index: 230 !important; }
 .settings-sheet-done { width: 100%; margin: 2px 0 18px; }
-.settings-duo-card > div:first-child {
-  flex-direction: column;
-  align-items: flex-start !important;
-}
-.settings-duo-card .shield-card-top { flex-direction: column; align-items: flex-start; gap: 6px; }
 .stats-summary { padding: 13px; margin-bottom: 12px; }
+
+/* v14.2: Frase do dia compacta, como no prospecto aprovado.
+   Só o olho e "toque para ver a tradução" na frente da etiqueta. */
+.home-phrase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.home-phrase-head .home-card-tag {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+.home-phrase-translation {
+  width: auto;
+  min-height: 32px;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 6px;
+  background: transparent;
+  color: #64748b;
+  border-radius: 99px;
+  padding: 5px 2px 5px 8px;
+  margin-bottom: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
+}
+.home-phrase-translation.revealed {
+  background: transparent;
+  color: #1d4ed8;
+}
+.home-phrase-translation-text {
+  margin: -2px 0 9px;
+  color: #1e3a8a;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.home-phrase-translation-text.hidden { display: none; }
+@media (max-width: 380px) {
+  .home-phrase-head { gap: 6px; }
+  .home-phrase-translation { font-size: 0.72rem; padding-left: 4px; }
+}
